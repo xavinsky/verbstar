@@ -1,0 +1,1851 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VerbStar</title>
+<meta name="description" content="VerbStar : jeu de révision des verbes irréguliers anglais, du français vers l'anglais, avec points, étoiles et classement.">
+<link rel="icon" href="data:,">
+<style>
+@font-face{ font-family:'Fraunces'; font-style:normal; font-weight:400; font-display:swap; src:url(fonts/fraunces-400.ttf) format('truetype'); }
+@font-face{ font-family:'Fraunces'; font-style:normal; font-weight:600; font-display:swap; src:url(fonts/fraunces-600.ttf) format('truetype'); }
+@font-face{ font-family:'Fraunces'; font-style:normal; font-weight:700; font-display:swap; src:url(fonts/fraunces-700.ttf) format('truetype'); }
+@font-face{ font-family:'IBM Plex Mono'; font-style:normal; font-weight:400; font-display:swap; src:url(fonts/ibm-plex-mono-400.ttf) format('truetype'); }
+@font-face{ font-family:'IBM Plex Mono'; font-style:normal; font-weight:500; font-display:swap; src:url(fonts/ibm-plex-mono-500.ttf) format('truetype'); }
+@font-face{ font-family:'IBM Plex Mono'; font-style:normal; font-weight:600; font-display:swap; src:url(fonts/ibm-plex-mono-600.ttf) format('truetype'); }
+@font-face{ font-family:'Inter'; font-style:normal; font-weight:400; font-display:swap; src:url(fonts/inter-400.ttf) format('truetype'); }
+@font-face{ font-family:'Inter'; font-style:normal; font-weight:500; font-display:swap; src:url(fonts/inter-500.ttf) format('truetype'); }
+@font-face{ font-family:'Inter'; font-style:normal; font-weight:600; font-display:swap; src:url(fonts/inter-600.ttf) format('truetype'); }
+@font-face{ font-family:'Inter'; font-style:normal; font-weight:700; font-display:swap; src:url(fonts/inter-700.ttf) format('truetype'); }
+  :root{
+    --paper:#F6F0E2;
+    --paper-deep:#EDE3CC;
+    --card:#FCF8EF;
+    --ink:#26303A;
+    --ink-soft:#6B6255;
+    --rule:#D8CBAA;
+
+    --tier-green:#7FA33B;
+    --tier-green-soft:#DCE6C2;
+    --tier-blue:#5F8FC4;
+    --tier-blue-soft:#D6E2EF;
+    --tier-violet:#B0621A;
+    --tier-violet-soft:#F2DEC4;
+    --tier-white:#BC4749;
+    --tier-white-soft:#F1D9D8;
+
+    --good:#4C8C6B;
+    --good-soft:#DCEBE1;
+    --bad:#B5462F;
+    --bad-soft:#F1DCD4;
+    --gold:#B8863B;
+    --gold-soft:#F1E3C8;
+
+    --radius:14px;
+    --shadow: 0 1px 0 rgba(38,48,58,0.05), 0 8px 24px -12px rgba(38,48,58,0.25);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    min-height:100%;
+    background:
+      radial-gradient(1200px 600px at 15% -10%, #FBF6E8 0%, transparent 60%),
+      var(--paper);
+    color:var(--ink);
+    font-family:'Inter',system-ui,sans-serif;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding:32px 16px 64px;
+  }
+
+  .stage{ width:100%; max-width:560px; }
+
+  .brand{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    margin-bottom:18px;
+    padding:0 4px;
+  }
+  .brand h1{
+    font-family:'Fraunces',serif;
+    font-optical-sizing:auto;
+    font-weight:600;
+    font-size:26px;
+    margin:0;
+    letter-spacing:-0.01em;
+  }
+  .brand .edustar-link{ margin-left:14px; font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--ink-soft); text-decoration:none; border-bottom:1px solid var(--rule); }
+  .brand .edustar-link:hover{ color:var(--ink); }
+  .brand .tag{
+    margin-left:auto;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+  }
+
+  /* ---- Card shell w/ signature filing tab ---- */
+  .card-shell{ position:relative; }
+  .tab{
+    position:absolute;
+    top:-14px;
+    right:28px;
+    height:26px;
+    padding:0 16px;
+    border-radius:8px 8px 0 0;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    font-weight:600;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    display:flex;
+    align-items:center;
+    color:#fff;
+    box-shadow: 0 -1px 0 rgba(0,0,0,0.05);
+    transition: background-color .25s ease;
+  }
+  .tab.c-green{ background:var(--tier-green); }
+  .tab.c-blue{ background:var(--tier-blue); }
+  .tab.c-pink{ background:var(--tier-violet); }
+  .tab.c-white{ background:var(--tier-white); }
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--rule);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:30px 28px 26px;
+    position:relative;
+  }
+
+  /* ---- form basics ---- */
+  label{
+    display:block;
+    font-size:12px;
+    font-weight:600;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    color:var(--ink-soft);
+    margin:0 0 8px;
+  }
+  input[type=text]{
+    width:100%;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:16px;
+    padding:12px 14px;
+    border-radius:10px;
+    border:1.5px solid var(--rule);
+    background:#fff;
+    color:var(--ink);
+    outline:none;
+    transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  input[type=text]:focus{
+    border-color:var(--ink);
+    box-shadow:0 0 0 3px rgba(38,48,58,0.08);
+  }
+  .answer-input-tinted.t-green{ background:var(--tier-green-soft); border-color:var(--tier-green); }
+  .answer-input-tinted.t-blue{ background:var(--tier-blue-soft); border-color:var(--tier-blue); }
+  .answer-input-tinted.t-pink{ background:var(--tier-violet-soft); border-color:var(--tier-violet); }
+  .answer-input-tinted.t-white{ background:var(--tier-white-soft); border-color:var(--tier-white); }
+  .answer-input-tinted.t-green:focus{ box-shadow:0 0 0 3px rgba(127,163,59,0.18); }
+  .answer-input-tinted.t-blue:focus{ box-shadow:0 0 0 3px rgba(95,143,196,0.18); }
+  .answer-input-tinted.t-pink:focus{ box-shadow:0 0 0 3px rgba(176,98,26,0.18); }
+  .answer-input-tinted.t-white:focus{ box-shadow:0 0 0 3px rgba(188,71,73,0.18); }
+  input[type=number]{
+    width:100%;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:14px;
+    padding:10px 12px;
+    border-radius:9px;
+    border:1.5px solid var(--rule);
+    background:#fff;
+    color:var(--ink);
+    outline:none;
+  }
+  input[type=number]:focus{ border-color:var(--ink); }
+
+  .field{ margin-bottom:22px; }
+  .hint{ font-size:12.5px; color:var(--ink-soft); margin-top:6px; line-height:1.5; }
+
+  .players{
+    display:flex; flex-wrap:wrap; gap:6px; margin-top:10px;
+  }
+  .players button{
+    font-family:'Inter',sans-serif;
+    font-size:12.5px;
+    padding:5px 10px;
+    border-radius:999px;
+    border:1px solid var(--rule);
+    background:#fff;
+    color:var(--ink-soft);
+    cursor:pointer;
+  }
+  .players button:hover{ border-color:var(--ink); color:var(--ink); }
+
+  /* ---- tier chips (multi-select) ---- */
+  .tiers{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .tier-chip{
+    display:flex; align-items:center; gap:10px;
+    padding:12px 14px;
+    border-radius:10px;
+    border:1.5px solid var(--rule);
+    background:#fff;
+    cursor:pointer;
+    user-select:none;
+    transition:border-color .15s ease, background .15s ease, opacity .15s ease;
+  }
+  .tier-chip .dot{ width:14px; height:14px; border-radius:4px; flex:none; }
+  .tier-chip .txt{ display:flex; flex-direction:column; line-height:1.25; }
+  .tier-chip .label{ font-size:13.5px; font-weight:600; }
+  .tier-chip .lvl{ font-family:'IBM Plex Mono',monospace; font-size:10px; color:var(--ink-soft); }
+  .tier-chip .count{ font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--ink-soft); margin-left:auto; }
+  .tier-chip.off{ opacity:0.42; }
+  .tier-chip.on.t-green{ border-color:var(--tier-green); background:var(--tier-green-soft); }
+  .tier-chip.on.t-blue{ border-color:var(--tier-blue); background:var(--tier-blue-soft); }
+  .tier-chip.on.t-pink{ border-color:var(--tier-violet); background:var(--tier-violet-soft); }
+  .tier-chip.on.t-white{ border-color:var(--tier-white); background:var(--tier-white-soft); }
+  .dot.t-green{ background:var(--tier-green); }
+  .dot.t-blue{ background:var(--tier-blue); }
+  .dot.t-pink{ background:var(--tier-violet); }
+  .dot.t-white{ background:var(--tier-white); }
+
+  /* ---- segmented control ---- */
+  .segmented{
+    display:flex;
+    border:1.5px solid var(--rule);
+    border-radius:10px;
+    overflow:hidden;
+  }
+  .segmented button{
+    flex:1;
+    padding:11px 10px;
+    background:#fff;
+    border:none;
+    font-family:'Inter',sans-serif;
+    font-size:13.5px;
+    font-weight:600;
+    color:var(--ink-soft);
+    cursor:pointer;
+    border-right:1.5px solid var(--rule);
+  }
+  .segmented button:last-child{ border-right:none; }
+  .segmented button.active{ background:var(--ink); color:var(--paper); }
+
+  .btn-primary{
+    width:100%;
+    padding:14px 16px;
+    border-radius:10px;
+    border:none;
+    background:var(--ink);
+    color:var(--paper);
+    font-family:'Inter',sans-serif;
+    font-weight:700;
+    font-size:15px;
+    letter-spacing:0.01em;
+    cursor:pointer;
+    margin-top:24px;
+    transition:transform .08s ease, background .15s ease;
+  }
+  .btn-primary:hover{ background:#3A4652; }
+  .btn-primary:active{ transform:scale(0.99); }
+  .btn-primary:disabled{ opacity:0.4; cursor:not-allowed; }
+
+  .btn-ghost{
+    width:100%;
+    padding:12px 16px;
+    border-radius:10px;
+    border:1.5px solid var(--rule);
+    background:transparent;
+    color:var(--ink-soft);
+    font-family:'Inter',sans-serif;
+    font-weight:600;
+    font-size:13.5px;
+    cursor:pointer;
+    margin-top:10px;
+  }
+  .btn-ghost:hover{ border-color:var(--ink); color:var(--ink); }
+
+  .btn-back{
+    background:none;
+    border:none;
+    color:var(--ink-soft);
+    font-family:'Inter',sans-serif;
+    font-size:12.5px;
+    font-weight:600;
+    cursor:pointer;
+    padding:0;
+    margin-bottom:18px;
+    display:block;
+  }
+  .btn-back:hover{ color:var(--ink); }
+
+  .btn-purge{
+    background:none;
+    border:none;
+    color:var(--bad);
+    font-family:'Inter',sans-serif;
+    font-size:12px;
+    font-weight:600;
+    cursor:pointer;
+    padding:2px 0;
+    text-decoration:underline;
+    text-underline-offset:2px;
+  }
+  .btn-purge:hover{ opacity:0.75; }
+  .purge-row{ display:flex; align-items:center; justify-content:space-between; margin-top:10px; }
+  .purge-confirm{
+    display:flex; align-items:center; gap:8px; margin-top:10px;
+    font-size:12.5px; color:var(--bad);
+  }
+  .purge-confirm button{
+    font-family:'Inter',sans-serif; font-size:11.5px; font-weight:700;
+    padding:5px 10px; border-radius:7px; border:1px solid var(--bad);
+    background:#fff; color:var(--bad); cursor:pointer;
+  }
+  .purge-confirm button.cancel{ border-color:var(--rule); color:var(--ink-soft); }
+
+  /* ---- risk / factor star picker ---- */
+  .combo-status{
+    font-size:12.5px;
+    color:var(--ink-soft);
+    margin-bottom:10px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  .combo-status b{ color:var(--ink); }
+  .combo-status .cs-dim{ color:var(--ink-soft); }
+  .star-picker{
+    display:grid;
+    grid-template-columns:repeat(5, 1fr);
+    gap:6px;
+  }
+  .star-opt{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:3px;
+    padding:9px 4px;
+    border-radius:9px;
+    border:1.5px solid var(--rule);
+    background:#fff;
+    cursor:pointer;
+    transition:border-color .15s ease, background .15s ease;
+  }
+  .star-opt-stars{ font-size:11px; color:var(--rule); letter-spacing:0.5px; }
+  .star-opt-val{ font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--ink-soft); }
+  .star-opt-mult{ display:block; font-size:9.5px; color:var(--good); opacity:0.85; }
+  .star-opt.active{ border-color:var(--gold); background:var(--gold-soft); }
+  .star-opt.active .star-opt-stars{ color:var(--gold); }
+  .star-opt.active .star-opt-val{ color:#6E4E1B; font-weight:600; }
+  .star-opt:hover{ border-color:var(--ink-soft); }
+  .risk-preview{
+    display:flex; gap:14px; margin-top:10px;
+    font-family:'IBM Plex Mono',monospace; font-size:12.5px;
+  }
+  .risk-preview span b{ font-weight:600; }
+  .rp-gain{ color:var(--good); }
+  .rp-loss{ color:var(--bad); }
+
+  /* ---- quiz screen ---- */
+  .quiz-top{
+    display:flex; justify-content:space-between; align-items:flex-start;
+    margin-bottom:16px;
+    gap:10px;
+  }
+  .quiz-top-right{
+    display:flex; flex-direction:column; align-items:flex-end; gap:8px;
+  }
+  .btn-end{
+    background:none;
+    border:none;
+    color:var(--ink-soft);
+    font-family:'Inter',sans-serif;
+    font-size:12px;
+    font-weight:600;
+    cursor:pointer;
+    padding:0;
+    text-decoration:underline;
+    text-underline-offset:2px;
+    white-space:nowrap;
+  }
+  .btn-end:hover{ color:var(--bad); }
+  .enter-hint{
+    text-align:center;
+    font-size:12px;
+    color:var(--ink-soft);
+    margin-top:14px;
+    font-family:'IBM Plex Mono',monospace;
+  }
+  .enter-hint kbd{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    border:1px solid var(--rule);
+    border-radius:5px;
+    padding:1px 6px;
+    background:#fff;
+  }
+  .points-num{
+    font-family:'Fraunces',serif;
+    font-weight:700;
+    font-size:30px;
+  }
+  .points-num.pos{ color:var(--good); }
+  .points-num.neg{ color:var(--bad); }
+  .points-sub{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    color:var(--ink-soft);
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+  }
+  .mode-badge{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    color:var(--ink-soft);
+    border:1px solid var(--rule);
+    padding:3px 9px;
+    border-radius:999px;
+    white-space:nowrap;
+  }
+
+  .gauge{
+    position:relative;
+    height:10px;
+    border-radius:99px;
+    background:linear-gradient(90deg, var(--bad-soft), var(--paper-deep) 50%, var(--good-soft));
+    border:1px solid var(--rule);
+    margin-bottom:6px;
+    overflow:visible;
+  }
+  .gauge-marker{
+    position:absolute;
+    top:50%;
+    width:14px; height:14px;
+    border-radius:50%;
+    background:var(--ink);
+    border:2px solid var(--card);
+    transform:translate(-50%,-50%);
+    transition:left .3s ease;
+    box-shadow:0 1px 3px rgba(0,0,0,0.3);
+  }
+  .gauge-labels{
+    display:flex; justify-content:space-between;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10px; color:var(--ink-soft);
+    margin-bottom:20px;
+  }
+  .draw-hint{
+    text-align:center;
+    font-size:11px;
+    color:var(--ink-soft);
+    font-family:'IBM Plex Mono',monospace;
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+    margin-bottom:2px;
+  }
+
+  .prompt-wrap{ text-align:center; padding:10px 6px 8px; }
+  .prompt-eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    color:var(--ink-soft);
+    margin-bottom:10px;
+  }
+  .prompt-word{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:38px;
+    line-height:1.15;
+    letter-spacing:-0.01em;
+  }
+
+  .answer-row{ margin:26px 0 0; }
+  .answer-row input{ text-align:center; font-size:19px; padding:14px; }
+
+  .feedback{
+    margin-top:16px;
+    border-radius:10px;
+    padding:12px 14px;
+    font-size:14px;
+    display:none;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+  }
+  .feedback.show{ display:flex; }
+  .feedback.good{ background:var(--good-soft); color:#2E5E45; }
+  .feedback.bad{ background:var(--bad-soft); color:#7C3220; }
+  .feedback.neutral{ background:var(--gold-soft); color:#6E4E1B; }
+  .feedback b{ font-family:'IBM Plex Mono',monospace; }
+  .feedback .pts{ font-family:'IBM Plex Mono',monospace; font-weight:700; white-space:nowrap; }
+
+  /* ---- near-miss retry ---- */
+  .nearmiss{
+    margin-top:16px;
+    border-radius:10px;
+    padding:14px 16px;
+    background:var(--gold-soft);
+    color:#6E4E1B;
+  }
+  .nearmiss .nm-title{
+    font-size:13px; font-weight:600; margin-bottom:8px;
+  }
+  .nearmiss .nm-word{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:20px;
+    letter-spacing:0.03em;
+    margin-bottom:6px;
+  }
+  .ltr-ok{ color:#6E4E1B; }
+  .ltr-wrong{
+    background:var(--bad-soft);
+    color:#7C3220;
+    border-radius:4px;
+    padding:0 2px;
+    font-weight:700;
+    text-decoration:underline wavy #7C3220;
+    text-underline-offset:3px;
+  }
+  .ltr-missing{
+    color:var(--gold);
+    font-weight:700;
+    padding:0 2px;
+  }
+  .ltr-extra{
+    color:#7C3220;
+    opacity:0.6;
+    text-decoration:line-through;
+    text-decoration-thickness:2px;
+    padding:0 1px;
+  }
+  .nearmiss .nm-note{ font-size:12px; opacity:0.85; }
+
+  /* ---- end / results screen ---- */
+  .result-hero{ text-align:center; padding:6px 4px 20px; }
+  .result-hero .status{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    margin-bottom:6px;
+  }
+  .result-hero .status.win{ color:var(--gold); }
+  .result-hero .status.lose{ color:var(--bad); }
+  .result-hero .status.stop{ color:var(--ink-soft); }
+  .result-hero .big{
+    font-family:'Fraunces',serif;
+    font-weight:700;
+    font-size:44px;
+  }
+  .result-hero .big.win{ color:var(--gold); }
+  .result-hero .big.lose{ color:var(--bad); }
+  .result-hero .sub{ color:var(--ink-soft); font-size:13.5px; margin-top:4px; }
+
+  .breakdown{ display:grid; gap:10px; margin:20px 0; }
+  .bd-row{ display:flex; align-items:center; gap:10px; }
+  .bd-row .dot{ width:11px; height:11px; border-radius:3px; flex:none; }
+  .bd-row .name{ font-size:13px; width:70px; flex:none; color:var(--ink-soft); }
+  .bd-track{ flex:1; height:8px; border-radius:99px; background:var(--paper-deep); overflow:hidden; }
+  .bd-fill{ height:100%; border-radius:99px; }
+  .bd-num{ font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--ink-soft); width:44px; text-align:right; flex:none; }
+
+  .worst{ margin-top:8px; }
+  .worst h3{
+    font-family:'Inter',sans-serif;
+    font-size:12px; text-transform:uppercase; letter-spacing:0.06em;
+    color:var(--ink-soft); margin:0 0 10px;
+  }
+  .worst-item{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:9px 0;
+    border-bottom:1px solid var(--rule);
+    font-size:14px;
+  }
+  .worst-item:last-child{ border-bottom:none; }
+  .worst-item .fr{ color:var(--ink-soft); font-size:12.5px; }
+  .worst-item .fails{ font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--bad); }
+
+  /* ---- profile screen ---- */
+  .profile-list{ display:grid; gap:2px; margin:18px 0 20px; }
+  .profile-row{
+    display:flex; justify-content:space-between; align-items:center; gap:12px;
+    padding:12px 4px;
+    border-bottom:1px solid var(--rule);
+  }
+  .profile-row:last-child{ border-bottom:none; }
+  .profile-combo{ font-size:13.5px; font-weight:600; display:flex; align-items:center; gap:6px; }
+  .profile-meta{ font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--ink-soft); margin-top:3px; }
+  .profile-stars{ font-size:15px; letter-spacing:1px; color:var(--rule); flex:none; white-space:nowrap; }
+  .profile-stars.has-stars{ color:var(--gold); }
+  .combo-mode-label{ font-weight:600; color:var(--ink); }
+  .lvl-cube{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:20px; height:20px;
+    border-radius:5px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    font-weight:700;
+    color:#fff;
+    flex:none;
+  }
+  .lvl-cube.t-green{ background:var(--tier-green); }
+  .lvl-cube.t-blue{ background:var(--tier-blue); }
+  .lvl-cube.t-pink{ background:var(--tier-violet); }
+  .lvl-cube.t-white{ background:var(--tier-white); }
+  .cs-cubes{ display:inline-flex; gap:4px; }
+  .btn-trash{
+    flex:none;
+    background:none;
+    border:none;
+    font-size:14px;
+    line-height:1;
+    padding:4px;
+    cursor:pointer;
+    opacity:0.45;
+    border-radius:6px;
+  }
+  .btn-trash:hover{ opacity:1; background:var(--bad-soft); }
+  .reset-block{ margin-top:22px; padding-top:14px; border-top:1px solid var(--rule); }
+  .reset-block .btn-purge{ margin-top:8px; }
+  .total-stars{
+    font-family:'Fraunces',serif;
+    font-weight:700;
+    font-size:22px;
+    color:var(--gold);
+    margin-top:6px;
+  }
+  .total-stars-label{
+    font-family:'Inter',sans-serif;
+    font-weight:600;
+    font-size:12px;
+    color:var(--ink-soft);
+    margin-left:2px;
+  }
+
+  .lb-rank{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+    font-weight:700;
+    color:var(--ink-soft);
+    width:20px;
+    flex:none;
+    text-align:right;
+  }
+  .lb-you{
+    font-family:'Inter',sans-serif;
+    font-weight:600;
+    font-size:11px;
+    color:var(--good);
+  }
+  .profile-row.lb-me{
+    background:var(--good-soft);
+    border-radius:8px;
+    padding-left:8px;
+    padding-right:8px;
+    margin:0 -8px;
+  }
+
+  .footer-note{
+    text-align:center; font-size:11.5px; color:var(--ink-soft);
+    margin-top:18px; line-height:1.5;
+  }
+
+  .loading{ text-align:center; padding:40px 0; color:var(--ink-soft); font-size:13px; }
+
+  @media (max-width:420px){
+    .prompt-word{ font-size:30px; }
+    .tiers{ grid-template-columns:1fr; }
+    .star-picker{ grid-template-columns:repeat(5, 1fr); gap:4px; }
+    .star-opt{ padding:7px 2px; }
+    .star-opt-stars{ font-size:9px; }
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="brand">
+    <h1>VerbStar</h1>
+    <div class="tag" id="brandTag">FR → EN</div>
+    <a class="edustar-link" href="../edustar/index.html">EduStar</a>
+  </div>
+
+  <div class="card-shell">
+    <div class="tab" id="cardTab" style="display:none;">tier</div>
+    <div class="card" id="app">
+      <div class="loading">Chargement…</div>
+    </div>
+  </div>
+  <div class="footer-note" id="footerNote"></div>
+</div>
+
+<script>
+const VERBS = [{"en": "Accept", "past": "Accepted", "fr": "Accepter", "color": "pink"}, {"en": "Feel", "past": "Felt", "fr": "Ressentir", "color": "blue"}, {"en": "Make", "past": "Made", "fr": "Fabriquer", "color": "green"}, {"en": "Stand", "past": "Stood", "fr": "Être debout", "color": "pink"}, {"en": "Add", "past": "Added", "fr": "Ajouter", "color": "pink"}, {"en": "Fill", "past": "Filled", "fr": "Remplir", "color": "white"}, {"en": "Mean", "past": "Meant", "fr": "Signifier", "color": "blue"}, {"en": "Start", "past": "Started", "fr": "Commencer", "color": "blue"}, {"en": "Agree", "past": "Agreed", "fr": "Être d'accord", "color": "pink"}, {"en": "Find", "past": "Found", "fr": "Trouver", "color": "blue"}, {"en": "Meet", "past": "Met", "fr": "Rencontrer", "color": "pink"}, {"en": "Stay", "past": "Stayed", "fr": "Rester", "color": "pink"}, {"en": "Allow", "past": "Allowed", "fr": "Autoriser", "color": "pink"}, {"en": "Finish", "past": "Finished", "fr": "Finir", "color": "white"}, {"en": "Move", "past": "Moved", "fr": "Bouger", "color": "blue"}, {"en": "Stop", "past": "Stopped", "fr": "S'arrêter", "color": "pink"}, {"en": "Answer", "past": "Answered", "fr": "Répondre", "color": "green"}, {"en": "Fly", "past": "Flew", "fr": "Voler (air)", "color": "white"}, {"en": "Need", "past": "Needed", "fr": "Avoir besoin", "color": "pink"}, {"en": "Study", "past": "Studied", "fr": "Étudier", "color": "white"}, {"en": "Ask", "past": "Asked", "fr": "Demander", "color": "green"}, {"en": "Forget", "past": "Forgot", "fr": "Oublier", "color": "green"}, {"en": "Open", "past": "Opened", "fr": "Ouvrir", "color": "green"}, {"en": "Succeed", "past": "Succeeded", "fr": "Réussir", "color": "white"}, {"en": "Become", "past": "Became", "fr": "Devenir", "color": "blue"}, {"en": "Get", "past": "Got", "fr": "Obtenir", "color": "green"}, {"en": "Organize", "past": "Organized", "fr": "Organiser", "color": "white"}, {"en": "Suggest", "past": "Suggested", "fr": "Suggérer", "color": "white"}, {"en": "Begin", "past": "Began", "fr": "Commencer", "color": "blue"}, {"en": "Give", "past": "Gave", "fr": "Donner", "color": "blue"}, {"en": "Pay", "past": "Paid", "fr": "Payer", "color": "pink"}, {"en": "Swim", "past": "Swam", "fr": "Nager", "color": "green"}, {"en": "Believe", "past": "Believed", "fr": "Croire", "color": "blue"}, {"en": "Go", "past": "Went", "fr": "Aller", "color": "green"}, {"en": "Play", "past": "Played", "fr": "Jouer", "color": "green"}, {"en": "Take", "past": "Took", "fr": "Prendre", "color": "green"}, {"en": "Borrow", "past": "Borrowed", "fr": "Emprunter", "color": "white"}, {"en": "Grow", "past": "Grew", "fr": "Grandir", "color": "pink"}, {"en": "Prefer", "past": "Preferred", "fr": "Préférer", "color": "green"}, {"en": "Talk", "past": "Talked", "fr": "Parler (informel)", "color": "green"}, {"en": "Break", "past": "Broke", "fr": "Casser", "color": "white"}, {"en": "Guess", "past": "Guessed", "fr": "Deviner", "color": "white"}, {"en": "Prepare", "past": "Prepared", "fr": "Préparer", "color": "white"}, {"en": "Teach", "past": "Taught", "fr": "Enseigner", "color": "white"}, {"en": "Bring", "past": "Brought", "fr": "Apporter", "color": "blue"}, {"en": "Happen", "past": "Happened", "fr": "Se passer", "color": "blue"}, {"en": "Promise", "past": "Promised", "fr": "Promettre", "color": "white"}, {"en": "Tell", "past": "Told", "fr": "Raconter", "color": "green"}, {"en": "Brush", "past": "Brushed", "fr": "Brosser", "color": "white"}, {"en": "Hate", "past": "Hated", "fr": "Détester", "color": "green"}, {"en": "Pull", "past": "Pulled", "fr": "Tirer", "color": "white"}, {"en": "Think", "past": "Thought", "fr": "Penser", "color": "green"}, {"en": "Build", "past": "Built", "fr": "Construire", "color": "white"}, {"en": "Hear", "past": "Heard", "fr": "Entendre", "color": "green"}, {"en": "Push", "past": "Pushed", "fr": "Pousser", "color": "white"}, {"en": "Throw", "past": "Threw", "fr": "Jeter", "color": "white"}, {"en": "Buy", "past": "Bought", "fr": "Acheter", "color": "green"}, {"en": "Help", "past": "Helped", "fr": "Aider", "color": "green"}, {"en": "Put", "past": "Put", "fr": "Poser", "color": "blue"}, {"en": "Touch", "past": "Touched", "fr": "Toucher", "color": "white"}, {"en": "Call", "past": "Called", "fr": "Appeler", "color": "blue"}, {"en": "Hide", "past": "Hid", "fr": "Cacher", "color": "white"}, {"en": "Rain", "past": "Rained", "fr": "Pleuvoir", "color": "white"}, {"en": "Travel", "past": "Traveled", "fr": "Voyager", "color": "white"}, {"en": "Can", "past": "Could", "fr": "Pouvoir", "color": "green"}, {"en": "Hold", "past": "Held", "fr": "Tenir", "color": "blue"}, {"en": "Read", "past": "Read", "fr": "Lire", "color": "green"}, {"en": "Try", "past": "Tried", "fr": "Essayer", "color": "green"}, {"en": "Carry", "past": "Carried", "fr": "(Trans)porter", "color": "white"}, {"en": "Hope", "past": "Hoped", "fr": "Espérer", "color": "pink"}, {"en": "Remember", "past": "Remembered", "fr": "Se souvenir", "color": "pink"}, {"en": "Turn", "past": "Turned", "fr": "Tourner", "color": "blue"}, {"en": "Change", "past": "Changed", "fr": "Changer", "color": "pink"}, {"en": "Hurry", "past": "Hurried", "fr": "Se dépêcher", "color": "white"}, {"en": "Repeat", "past": "Repeated", "fr": "Répéter", "color": "white"}, {"en": "Understand", "past": "Understood", "fr": "Comprendre", "color": "green"}, {"en": "Choose", "past": "Chose", "fr": "Choisir", "color": "white"}, {"en": "Imagine", "past": "Imagined", "fr": "Imaginer", "color": "white"}, {"en": "Reply", "past": "Replied", "fr": "Répondre", "color": "white"}, {"en": "Use", "past": "Used", "fr": "Utiliser", "color": "blue"}, {"en": "Clean", "past": "Cleaned", "fr": "Nettoyer", "color": "white"}, {"en": "Improve", "past": "Improved", "fr": "Améliorer", "color": "white"}, {"en": "Return", "past": "Returned", "fr": "Retourner", "color": "white"}, {"en": "Visit", "past": "Visited", "fr": "Visiter", "color": "white"}, {"en": "Close", "past": "Closed", "fr": "Fermer", "color": "green"}, {"en": "Invite", "past": "Invited", "fr": "Inviter", "color": "white"}, {"en": "Run", "past": "Ran", "fr": "Courir", "color": "green"}, {"en": "Wait", "past": "Waited", "fr": "Attendre", "color": "pink"}, {"en": "Come", "past": "Came", "fr": "Venir", "color": "green"}, {"en": "Join", "past": "Joined", "fr": "Joindre", "color": "white"}, {"en": "Save", "past": "Saved", "fr": "Sauver", "color": "white"}, {"en": "Wake", "past": "Woke", "fr": "Se réveiller", "color": "green"}, {"en": "Cook", "past": "Cooked", "fr": "Cuisiner", "color": "white"}, {"en": "Jump", "past": "Jumped", "fr": "Sauter", "color": "white"}, {"en": "Say", "past": "Said", "fr": "Dire (contenu)", "color": "green"}, {"en": "Walk", "past": "Walked", "fr": "Marcher", "color": "green"}, {"en": "Copy", "past": "Copied", "fr": "Copier", "color": "white"}, {"en": "Keep", "past": "Kept", "fr": "Garder", "color": "blue"}, {"en": "See", "past": "Saw", "fr": "Voir (involontaire)", "color": "green"}, {"en": "Want", "past": "Wanted", "fr": "Vouloir", "color": "green"}, {"en": "Cry", "past": "Cried", "fr": "Pleurer", "color": "white"}, {"en": "Know", "past": "Knew", "fr": "Connaître", "color": "green"}, {"en": "Sell", "past": "Sold", "fr": "Vendre", "color": "white"}, {"en": "Wash", "past": "Washed", "fr": "Laver / Se laver", "color": "green"}, {"en": "Cut", "past": "Cut", "fr": "Couper", "color": "white"}, {"en": "Laugh", "past": "Laughed", "fr": "Rire", "color": "white"}, {"en": "Send", "past": "Sent", "fr": "Envoyer", "color": "pink"}, {"en": "Watch", "past": "Watched", "fr": "Regarder (mouvement)", "color": "green"}, {"en": "Dance", "past": "Danced", "fr": "Danser", "color": "green"}, {"en": "Learn", "past": "Learned/Learnt", "fr": "Apprendre", "color": "green"}, {"en": "Share", "past": "Shared", "fr": "Partager", "color": "white"}, {"en": "Wear", "past": "Wore", "fr": "Porter (habits)", "color": "green"}, {"en": "Decide", "past": "Decided", "fr": "Décider", "color": "pink"}, {"en": "Leave", "past": "Left", "fr": "Partir", "color": "blue"}, {"en": "Show", "past": "Showed", "fr": "Montrer", "color": "blue"}, {"en": "Win", "past": "Won", "fr": "Gagner", "color": "pink"}, {"en": "Do", "past": "Did", "fr": "Faire", "color": "green"}, {"en": "Lend", "past": "Lent", "fr": "Prêter", "color": "white"}, {"en": "Shut", "past": "Shut", "fr": "Fermer (fort)", "color": "white"}, {"en": "Wish", "past": "Wished", "fr": "Souhaiter", "color": "white"}, {"en": "Draw", "past": "Drew", "fr": "Dessiner", "color": "green"}, {"en": "Let", "past": "Let", "fr": "Laisser", "color": "blue"}, {"en": "Sing", "past": "Sang", "fr": "Chanter", "color": "green"}, {"en": "Work", "past": "Worked", "fr": "Travailler", "color": "green"}, {"en": "Drink", "past": "Drank", "fr": "Boire", "color": "green"}, {"en": "Like", "past": "Liked", "fr": "Aimer (tête)", "color": "green"}, {"en": "Sit", "past": "Sat", "fr": "S'asseoir", "color": "pink"}, {"en": "Worry", "past": "Worried", "fr": "S'inquiéter", "color": "white"}, {"en": "Drive", "past": "Drove", "fr": "Conduire", "color": "white"}, {"en": "Listen", "past": "Listened", "fr": "Écouter", "color": "green"}, {"en": "Sleep", "past": "Slept", "fr": "Dormir", "color": "green"}, {"en": "Write", "past": "Wrote", "fr": "Écrire", "color": "green"}, {"en": "Eat", "past": "Ate", "fr": "Manger", "color": "green"}, {"en": "Live", "past": "Lived", "fr": "Vivre", "color": "green"}, {"en": "Smile", "past": "Smiled", "fr": "Sourire", "color": "white"}, {"en": "Enjoy", "past": "Enjoyed", "fr": "Aimer (corps)", "color": "white"}, {"en": "Look", "past": "Looked", "fr": "Regarder (statique)", "color": "green"}, {"en": "Speak", "past": "Spoke", "fr": "Parler (formel)", "color": "green"}, {"en": "Explain", "past": "Explained", "fr": "Expliquer", "color": "white"}, {"en": "Lose", "past": "Lost", "fr": "Perdre", "color": "pink"}, {"en": "Spell", "past": "Spelled/Spelt", "fr": "Épeler", "color": "white"}, {"en": "Fall", "past": "Fell", "fr": "Tomber", "color": "white"}, {"en": "Love", "past": "Loved", "fr": "Aimer (cœur)", "color": "green"}, {"en": "Spend", "past": "Spent", "fr": "Dépenser", "color": "white"}];
+
+// Surfaces any unexpected runtime error to the console instead of failing
+// silently — harmless in normal use, helpful if something ever does break.
+window.addEventListener('error', e=>{
+  console.error('[VerbStar] uncaught error:', e.message, 'at', e.filename + ':' + e.lineno + ':' + e.colno, e.error && e.error.stack);
+});
+window.addEventListener('unhandledrejection', e=>{
+  console.error('[VerbStar] unhandled promise rejection:', e.reason);
+});
+
+// Difficulty levels: green = easiest ... white/red = hardest.
+const TIER_LABELS = {
+  green: { name: "Vert",   lvl: "Niveau 1 · facile",   order: 1 },
+  blue:  { name: "Bleu",   lvl: "Niveau 2",             order: 2 },
+  pink:  { name: "Orange", lvl: "Niveau 3",             order: 3 },
+  white: { name: "Rouge",  lvl: "Niveau 4 · difficile", order: 4 },
+};
+const TIER_ORDER = ['green','blue','pink','white'];
+
+// Game length is fixed, not configurable by the player.
+const HARDCODED_WIN_THRESHOLD = 100;
+const HARDCODED_LOSE_THRESHOLD = -30;
+const HARDCODED_WORD_LIMIT = 40;
+
+// ---------- state ----------
+let state = {
+  screen: 'setup',
+  player: '',
+  knownPlayers: [],
+  tiers: { green:true, blue:true, pink:true, white:true },
+  mode: 'present', // present | passe
+  factor: 10,       // one of STAR_FACTORS (10, 1, 0.5, 0.3, 0.1) — auto-preselected per combo
+  winThreshold: 100,
+  loseThreshold: -100,
+  wordLimit: 40,     // fixe (voir HARDCODED_WORD_LIMIT)
+  effectiveWordLimit: 40, // = wordLimit × multiplier for the current factor
+  stats: {}, // { "Accept": {success:0, fail:0} }
+  pool: [],
+  activeTierKeys: [],
+  tierCycleIndex: 0,   // position in the round-robin category rotation
+  lastDrawReason: null, // 'low' | 'high' | 'rotation' | 'unique' — why this tier was picked
+  lastDrawTier: null,
+  current: null,
+  revealed: false,
+  lastCorrect: null,
+  lastDelta: 0,
+  attemptStage: 'first', // 'first' | 'retry' | 'done'
+  nearMiss: null, // { ops, target } while a retry is pending
+  retryOutcome: null, // 'neutral' | null, when 2nd try succeeds it's neutral
+  points: 0,
+  gain: 10,
+  loss: 10,
+  pendingEnd: null, // null | 'victory' | 'defeat' | 'limit'
+  records: {}, // combo key -> {factor, points, victory, mode, tierKeys}
+  session: { correct:0, wrong:0, seen:{}, wordsPlayed:0 } // seen[en] = {correct,wrong,fr,color}
+};
+
+const app = document.getElementById('app');
+const tab = document.getElementById('cardTab');
+const footerNote = document.getElementById('footerNote');
+const brandTag = document.getElementById('brandTag');
+
+function tierCounts(){
+  const c = {green:0,blue:0,pink:0,white:0};
+  VERBS.forEach(v => c[v.color]++);
+  return c;
+}
+
+function setTab(color, text){
+  if(!color){ tab.style.display='none'; return; }
+  tab.style.display='flex';
+  tab.className = 'tab c-' + color;
+  tab.textContent = text || TIER_LABELS[color].name;
+}
+
+function clamp(v,min,max){ return Math.max(min, Math.min(max, v)); }
+
+// A "combo" is a tier selection + mode, e.g. green+blue verbs, present tense.
+// Records are tracked per combo; the factor used is part of the record itself,
+// not the key, since a smaller factor at equal-or-better outcome supersedes it.
+function comboKey(tierKeys, mode){
+  return tierKeys.slice().sort((a,b)=> TIER_LABELS[a].order - TIER_LABELS[b].order).join('+') + '|' + mode;
+}
+function comboLabel(tierKeys, mode){
+  const names = tierKeys.slice().sort((a,b)=> TIER_LABELS[a].order - TIER_LABELS[b].order).map(k=>TIER_LABELS[k].name);
+  return names.join(' + ') + ' · ' + (mode === 'present' ? 'Présent' : 'Passé');
+}
+// Small colored squares showing each tier's level NUMBER instead of naming
+// the color — same info, more compact and language-agnostic.
+function comboCubesHtml(tierKeys){
+  return tierKeys.slice()
+    .sort((a,b)=> TIER_LABELS[a].order - TIER_LABELS[b].order)
+    .map(k => `<span class="lvl-cube t-${k}">${TIER_LABELS[k].order}</span>`)
+    .join('');
+}
+
+// The only selectable risk factors — one per star tier. From 3★ up, a word
+// -limit multiplier also kicks in (see startGame) so harder tiers get more
+// attempts rather than becoming impossible within a fixed game length.
+const STAR_FACTORS = [
+  { stars: 1, factor: 10,  multiplier: 1 },
+  { stars: 2, factor: 1,   multiplier: 1 },
+  { stars: 3, factor: 0.5, multiplier: 2 },
+  { stars: 4, factor: 0.3, multiplier: 4 },
+  { stars: 5, factor: 0.1, multiplier: 6 },
+];
+function factorForStars(n){
+  const hit = STAR_FACTORS.find(s => s.stars === clamp(n, 1, 5));
+  return hit ? hit.factor : 10;
+}
+function multiplierForFactor(factor){
+  const hit = STAR_FACTORS.find(s => s.factor === factor);
+  return hit ? hit.multiplier : 1;
+}
+
+// A victory only "counts" toward stars if it was earned at 100 points or
+// more — otherwise a very low win threshold could cheese easy stars.
+const MIN_VICTORY_POINTS_FOR_STARS = 100;
+
+// Stars: 1 for any qualifying victory, then +1 for each risk threshold
+// cleared (factor <=1, <=0.5, <=0.3, <=0.1) — a harder (smaller) factor
+// earns more stars.
+function starsFor(record){
+  if(!record || !record.victory) return 0;
+  if(record.factor <= 0.1) return 5;
+  if(record.factor <= 0.3) return 4;
+  if(record.factor <= 0.5) return 3;
+  if(record.factor <= 1)   return 2;
+  return 1;
+}
+
+// Is `a` a better record than `b` for the same combo? Victory always beats
+// non-victory. Between two victories, the smaller factor wins (harder =
+// better). Otherwise (no victory either side) the higher point total wins,
+// and a tie is broken by the smaller factor.
+function isBetterRecord(a, b){
+  if(!b) return true;
+  if(a.victory && !b.victory) return true;
+  if(!a.victory && b.victory) return false;
+  if(a.victory && b.victory){
+    if(a.factor !== b.factor) return a.factor < b.factor;
+    return a.points > b.points;
+  }
+  if(a.points !== b.points) return a.points > b.points;
+  return a.factor < b.factor;
+}
+
+// ---------- local browser storage (not Claude.ai artifact storage) ----------
+// Everything is kept only in THIS browser via localStorage. If localStorage
+// is unavailable (e.g. blocked inside a sandboxed preview), we fall back to
+// an in-memory store so the game still runs — it just won't persist across
+// reloads in that case. Nothing here is sent anywhere or shared with anyone.
+const STORAGE_PREFIX = 'verbstar:'; // préfixe des clés enregistrées dans le navigateur
+const memoryStore = {};
+let localStorageOk = true;
+try{
+  const t = STORAGE_PREFIX + '__test__';
+  localStorage.setItem(t, '1');
+  localStorage.removeItem(t);
+}catch(e){ localStorageOk = false; }
+
+function lsGet(key){
+  const k = STORAGE_PREFIX + key;
+  if(localStorageOk){
+    try{ return localStorage.getItem(k); }catch(e){}
+  }
+  return Object.prototype.hasOwnProperty.call(memoryStore, k) ? memoryStore[k] : null;
+}
+function lsSet(key, value){
+  const k = STORAGE_PREFIX + key;
+  if(localStorageOk){
+    try{ localStorage.setItem(k, value); return; }catch(e){}
+  }
+  memoryStore[k] = value;
+}
+function lsDelete(key){
+  const k = STORAGE_PREFIX + key;
+  if(localStorageOk){
+    try{ localStorage.removeItem(k); return; }catch(e){}
+  }
+  delete memoryStore[k];
+}
+function lsListKeys(prefix){
+  const full = STORAGE_PREFIX + prefix;
+  if(localStorageOk){
+    try{
+      const out = [];
+      for(let i=0;i<localStorage.length;i++){
+        const k = localStorage.key(i);
+        if(k && k.startsWith(full)) out.push(k.slice(STORAGE_PREFIX.length));
+      }
+      return out;
+    }catch(e){}
+  }
+  return Object.keys(memoryStore).filter(k=>k.startsWith(full)).map(k=>k.slice(STORAGE_PREFIX.length));
+}
+
+async function loadRecords(player){
+  try{
+    const raw = lsGet('records:' + player);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return {};
+}
+async function saveRecords(player, records){
+  try{ lsSet('records:' + player, JSON.stringify(records)); }catch(e){}
+}
+
+function totalStarsOf(records){
+  return Object.values(records).reduce((sum, r) => sum + starsFor(r), 0);
+}
+
+// The "leaderboard" only ranks players who have played on THIS browser —
+// there's no server, so it can't be compared across devices.
+async function updateLeaderboardEntry(player, totalStars){
+  try{
+    lsSet('leaderboard:' + player, JSON.stringify({ name: player, totalStars }));
+  }catch(e){}
+}
+async function loadLeaderboard(){
+  try{
+    const keys = lsListKeys('leaderboard:');
+    const entries = [];
+    for(const k of keys){
+      try{
+        const raw = lsGet(k);
+        if(raw) entries.push(JSON.parse(raw));
+      }catch(e){}
+    }
+    entries.sort((a,b)=> (b.totalStars||0) - (a.totalStars||0));
+    return entries;
+  }catch(e){ return []; }
+}
+
+async function maybeSaveRecord(mode){
+  const key = comboKey(state.activeTierKeys, state.mode);
+  const candidate = {
+    factor: state.factor,
+    points: state.points,
+    victory: mode === 'victory' && state.points >= MIN_VICTORY_POINTS_FOR_STARS,
+    mode: state.mode,
+    tierKeys: state.activeTierKeys.slice(),
+  };
+  const existing = state.records[key] || null;
+  if(isBetterRecord(candidate, existing)){
+    state.records[key] = candidate;
+    await saveRecords(state.player, state.records);
+    await updateLeaderboardEntry(state.player, totalStarsOf(state.records));
+  }
+}
+
+// ---------- storage ----------
+async function loadKnownPlayers(){
+  try{
+    const raw = lsGet('players_list');
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return [];
+}
+async function saveKnownPlayers(list){
+  try{ lsSet('players_list', JSON.stringify(list)); }catch(e){}
+}
+async function loadStats(player){
+  try{
+    const raw = lsGet('stats:' + player);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return {};
+}
+async function saveStats(player, stats){
+  try{ lsSet('stats:' + player, JSON.stringify(stats)); }catch(e){}
+}
+
+// ---------- init ----------
+async function init(){
+  state.knownPlayers = await loadKnownPlayers();
+  renderPlayerSelect();
+}
+init();
+
+// Advancing past the revealed result uses Enter too. Answering itself is
+// handled directly by the input's own keydown listener and the Valider
+// button's click listener (see renderQuiz) — no <form> is used, since
+// Claude.ai's artifact preview runs in a sandboxed iframe that blocks form
+// submission outright.
+document.addEventListener('keydown', e=>{
+  if(e.key !== 'Enter') return;
+  if(state.screen !== 'quiz') return;
+  if(!state.revealed) return;
+  e.preventDefault();
+  advance();
+});
+
+// ================= SETUP SCREEN =================
+function renderPlayerSelect(){
+  state.screen = 'player';
+  setTab(null);
+  brandTag.textContent = 'VerbStar';
+  footerNote.textContent = '';
+
+  app.innerHTML = `
+    <div class="field">
+      <label for="nameInput">Nom du joueur</label>
+      <input type="text" id="nameInput" placeholder="Mon nom" autocomplete="off" value="${escapeHtml(state.player)}">
+      ${state.knownPlayers.length ? `<div class="players">${state.knownPlayers.map(p=>`<button type="button" data-name="${escapeHtml(p)}">${escapeHtml(p)}</button>`).join('')}</div>` : ''}
+      <div class="hint">Les scores de chaque joueur sont conservés séparément. La réinitialisation des statistiques se fait depuis le profil.</div>
+    </div>
+
+    <button class="btn-primary" id="continueBtn2">Continuer</button>
+    <button class="btn-ghost" id="profileLink">Voir mon profil</button>
+    <button class="btn-ghost" id="leaderboardLink">Voir le classement</button>
+  `;
+
+  const nameInput = document.getElementById('nameInput');
+  nameInput.addEventListener('input', e => {
+    state.player = e.target.value;
+    nameInput.style.borderColor = '';
+  });
+
+  async function proceed(){
+    const name = state.player.trim();
+    if(!name){
+      nameInput.focus();
+      nameInput.style.borderColor = 'var(--bad)';
+      return;
+    }
+    state.player = name;
+    if(!state.knownPlayers.includes(name)){
+      state.knownPlayers.push(name);
+      await saveKnownPlayers(state.knownPlayers);
+    }
+    state.records = await loadRecords(name);
+    renderGameSetup();
+  }
+
+  document.querySelectorAll('.players button').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      state.player = b.dataset.name;
+      nameInput.value = state.player;
+      proceed();
+    });
+  });
+  nameInput.addEventListener('keydown', e=>{ if(e.key === 'Enter') proceed(); });
+  document.getElementById('continueBtn2').addEventListener('click', proceed);
+  document.getElementById('profileLink').addEventListener('click', async ()=>{
+    const name = state.player.trim();
+    if(!name){
+      nameInput.focus();
+      nameInput.style.borderColor = 'var(--bad)';
+      return;
+    }
+    state.player = name;
+    if(!state.knownPlayers.includes(name)){
+      state.knownPlayers.push(name);
+      await saveKnownPlayers(state.knownPlayers);
+    }
+    state.records = await loadRecords(name);
+    renderProfile();
+  });
+  document.getElementById('leaderboardLink').addEventListener('click', renderLeaderboard);
+}
+
+function renderGameSetup(){
+  state.screen = 'setup';
+  setTab(null);
+  brandTag.textContent = state.player;
+  footerNote.textContent = '';
+
+  const counts = tierCounts();
+  const gl = computeGainLoss(state.factor);
+
+  app.innerHTML = `
+    <button type="button" class="btn-back" id="backToPlayer">&larr; ${escapeHtml(state.player)} &middot; changer de joueur</button>
+
+    <div class="field">
+      <label>Verbes à réviser (couleur = niveau de difficulté)</label>
+      <div class="tiers" id="tierPicker">
+        ${TIER_ORDER.map(k => tierChipHtml(k, counts[k])).join('')}
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Version</label>
+      <div class="segmented" id="modePicker">
+        <button type="button" data-mode="present" class="${state.mode==='present'?'active':''}">Présent</button>
+        <button type="button" data-mode="passe" class="${state.mode==='passe'?'active':''}">Passé</button>
+      </div>
+      <div class="hint" id="modeHint"></div>
+    </div>
+
+    <div class="field">
+      <label>Facteur de risque</label>
+      <div class="combo-status" id="comboStatus"></div>
+      <div class="star-picker" id="factorPicker">
+        ${STAR_FACTORS.map(s => `
+          <button type="button" class="star-opt ${state.factor === s.factor ? 'active' : ''}" data-factor="${s.factor}">
+            <span class="star-opt-stars">${starGlyphs(s.stars)}</span>
+            <span class="star-opt-val">×${s.factor}${s.multiplier > 1 ? ` <span class="star-opt-mult">·${s.multiplier}x mots</span>` : ''}</span>
+          </button>
+        `).join('')}
+      </div>
+      <div class="risk-preview">
+        <span class="rp-gain">Bonne réponse&nbsp;<b id="gainPreview">+${gl.gain}</b></span>
+        <span class="rp-loss">Mauvaise réponse&nbsp;<b id="lossPreview">−${gl.loss}</b></span>
+      </div>
+      <div class="hint">Chaque niveau d'étoiles correspond à un facteur fixe : plus il y a d'étoiles, plus les erreurs coûtent cher et plus les bonnes réponses rapportent peu &mdash; la victoire se mérite. À partir de 3★, tu as aussi plus de mots pour y arriver (×2, ×4, ×6). Le niveau est présélectionné selon ton meilleur résultat sur cette sélection, mais tu peux le changer.</div>
+    </div>
+
+    <div class="hint" style="text-align:center;">Victoire à ${HARDCODED_WIN_THRESHOLD} pts · défaite à ${HARDCODED_LOSE_THRESHOLD} pts · ${HARDCODED_WORD_LIMIT} mots par partie.</div>
+
+    <button class="btn-primary" id="startBtn">Commencer</button>
+  `;
+
+  updateModeHint();
+  refreshComboStatus();
+
+  document.getElementById('backToPlayer').addEventListener('click', renderPlayerSelect);
+  document.querySelectorAll('#tierPicker .tier-chip').forEach(chip=>{
+    chip.addEventListener('click', ()=>{
+      const k = chip.dataset.tier;
+      state.tiers[k] = !state.tiers[k];
+      chip.classList.toggle('on');
+      chip.classList.toggle('off');
+      refreshComboStatus();
+    });
+  });
+  document.querySelectorAll('#modePicker button').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      state.mode = b.dataset.mode;
+      document.querySelectorAll('#modePicker button').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+      updateModeHint();
+      refreshComboStatus();
+    });
+  });
+  document.querySelectorAll('#factorPicker .star-opt').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      state.factor = parseFloat(b.dataset.factor);
+      document.querySelectorAll('#factorPicker .star-opt').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+      const g = computeGainLoss(state.factor);
+      document.getElementById('gainPreview').textContent = '+' + g.gain;
+      document.getElementById('lossPreview').textContent = '−' + g.loss;
+    });
+  });
+  document.getElementById('startBtn').addEventListener('click', startGame);
+}
+
+async function purgePlayerStats(name){
+  try{ lsDelete('stats:' + name); }catch(e){}
+  if(state.player.trim() === name){ state.stats = {}; }
+}
+
+function tierChipHtml(key, count){
+  const on = state.tiers[key];
+  const t = TIER_LABELS[key];
+  return `<div class="tier-chip ${on?'on':'off'} t-${key}" data-tier="${key}">
+    <span class="dot t-${key}"></span>
+    <span class="txt"><span class="label">${t.name}</span><span class="lvl">${t.lvl}</span></span>
+    <span class="count">${count}</span>
+  </div>`;
+}
+
+function updateModeHint(){
+  const hint = document.getElementById('modeHint');
+  if(!hint) return;
+  hint.textContent = state.mode === 'present'
+    ? "On te montre le français, tu réponds à l'infinitif anglais (ex. « accepter » → accept)."
+    : "On te montre le français, tu réponds au passé anglais (ex. « accepter » → accepted).";
+}
+
+// Tiers currently checked on the setup screen (falls back to all four, same
+// as startGame, so the preview matches what will actually be played).
+function currentSetupTierKeys(){
+  const active = TIER_ORDER.filter(k => state.tiers[k]);
+  return active.length ? active : TIER_ORDER.slice();
+}
+
+// Looks up the player's best record for the currently selected tiers+mode,
+// shows it, and preselects the next star level up (or 1★ if none yet) —
+// the player can still pick a different level manually afterward.
+function refreshComboStatus(){
+  const statusEl = document.getElementById('comboStatus');
+  if(!statusEl) return;
+
+  const tierKeys = currentSetupTierKeys();
+  const key = comboKey(tierKeys, state.mode);
+  const record = state.records[key] || null;
+  const stars = starsFor(record);
+
+  if(!record){
+    statusEl.innerHTML = `<span class="cs-cubes">${comboCubesHtml(tierKeys)}</span> Aucune partie jouée avec cette sélection.`;
+  } else if(record.victory){
+    statusEl.innerHTML = `<span class="cs-cubes">${comboCubesHtml(tierKeys)}</span> Meilleur niveau : ${starGlyphs(stars)} <span class="cs-dim">(×${record.factor})</span>`;
+  } else {
+    statusEl.innerHTML = `<span class="cs-cubes">${comboCubesHtml(tierKeys)}</span> Pas encore de victoire &mdash; meilleur score : <b>${record.points} pts</b>`;
+  }
+
+  const nextStars = record ? Math.min(5, stars + 1) : 1;
+  state.factor = factorForStars(nextStars);
+  document.querySelectorAll('#factorPicker .star-opt').forEach(b=>{
+    b.classList.toggle('active', parseFloat(b.dataset.factor) === state.factor);
+  });
+  const g = computeGainLoss(state.factor);
+  const gainEl = document.getElementById('gainPreview');
+  const lossEl = document.getElementById('lossPreview');
+  if(gainEl) gainEl.textContent = '+' + g.gain;
+  if(lossEl) lossEl.textContent = '−' + g.loss;
+}
+
+function escapeHtml(s){
+  return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// Gain/loss derived purely from the risk factor (sqrt scaling keeps
+// gain*loss roughly constant, so the risk/reward ratio moves exactly with
+// the factor). The star tier's multiplier is applied to the word limit
+// instead — see startGame — so harder tiers get more attempts rather than
+// swings so big a single mistake could end the run outright.
+function computeGainLoss(factor){
+  const BASE = 10;
+  const f = clamp(factor, 0.1, 10);
+  const gain = Math.max(1, Math.round(BASE * Math.sqrt(f)));
+  const loss = Math.max(1, Math.round(BASE / Math.sqrt(f)));
+  return { gain, loss };
+}
+
+// ================= GAME START =================
+async function startGame(){
+  const name = state.player.trim();
+  if(!name){
+    renderPlayerSelect();
+    return;
+  }
+  state.player = name;
+
+  const activeTiers = Object.keys(state.tiers).filter(k => state.tiers[k]);
+  state.pool = VERBS.filter(v => activeTiers.includes(v.color));
+  if(state.pool.length === 0){
+    state.pool = VERBS.slice();
+    state.activeTierKeys = TIER_ORDER.slice();
+  } else {
+    state.activeTierKeys = activeTiers.slice();
+  }
+
+  state.winThreshold = HARDCODED_WIN_THRESHOLD;
+  state.loseThreshold = HARDCODED_LOSE_THRESHOLD;
+  state.wordLimit = HARDCODED_WORD_LIMIT;
+
+  const gl = computeGainLoss(state.factor);
+  state.gain = gl.gain;
+  state.loss = gl.loss;
+  state.points = 0;
+  state.pendingEnd = null;
+
+  // The 3★/4★/5★ tiers already swing points harder per answer via the factor
+  // itself; on top of that they get more words to work with (the tier's
+  // multiplier) so a tough run stays winnable rather than being over in a
+  // couple of answers.
+  state.effectiveWordLimit = state.wordLimit * multiplierForFactor(state.factor);
+
+  if(!state.knownPlayers.includes(name)){
+    state.knownPlayers.push(name);
+    await saveKnownPlayers(state.knownPlayers);
+  }
+
+  state.stats = await loadStats(name);
+  state.records = await loadRecords(name);
+  state.session = { correct:0, wrong:0, seen:{}, wordsPlayed:0 };
+  state.tierCycleIndex = 0;
+
+  nextQuestion();
+  renderQuiz();
+}
+
+// ================= WORD DRAW =================
+// Where are we between defeat (0) and victory (1)? Still used for the score
+// gauge display.
+function positionRatio(){
+  const span = state.winThreshold - state.loseThreshold;
+  return clamp((state.points - state.loseThreshold) / span, 0, 1);
+}
+
+// Per-word difficulty score, built only from THIS player's own last 10
+// attempts on that word (see recordAttempt) — no shared/global baseline.
+// A word with more failures, or that hasn't been attempted in a while,
+// gets a higher weight. A word never attempted before is treated as
+// maximally "overdue".
+function wordDrawWeight(verb){
+  const s = state.stats[verb.en];
+  if(!s || !s.attempts || s.attempts.length === 0){
+    return 1 + 30; // never played by this player: max priority
+  }
+  const fails = s.attempts.filter(a => !a.correct).length;
+  const lastTs = s.attempts[s.attempts.length - 1].ts;
+  const daysSince = (Date.now() - lastTs) / 86400000;
+  const recencyBonus = Math.min(30, daysSince);
+  return 1 + fails * 3 + recencyBonus;
+}
+
+// 2a) Which category to draw from next. Deterministic, not random:
+//   - Below 21 points: always the weakest (easiest) category present.
+//   - Above 79 points: always the strongest (hardest) category present.
+//   - Otherwise: a fixed round-robin over the present categories, easiest
+//     to hardest (e.g. categories 1,2,4 present -> 1,2,4,1,2,4,...).
+function pickTierForDraw(){
+  const sorted = state.activeTierKeys.slice().sort((a,b)=> TIER_LABELS[a].order - TIER_LABELS[b].order);
+  if(sorted.length === 1) return { tier: sorted[0], reason: 'unique' };
+  if(state.points < 21) return { tier: sorted[0], reason: 'low' };
+  if(state.points > 79) return { tier: sorted[sorted.length - 1], reason: 'high' };
+  const tier = sorted[state.tierCycleIndex % sorted.length];
+  state.tierCycleIndex++;
+  return { tier, reason: 'rotation' };
+}
+
+// 2b) Within the chosen category, draw among words not yet played this game
+// (a word never repeats within the same game), weighted by wordDrawWeight.
+// Falls back gracefully if that category (or the whole pool) runs dry.
+function pickWordFromTier(tierKey){
+  const playedThisGame = state.session.seen;
+  let candidates = state.pool.filter(v => v.color === tierKey && !playedThisGame[v.en]);
+  if(candidates.length === 0){
+    // that category is exhausted this game — try any remaining category
+    candidates = state.pool.filter(v => !playedThisGame[v.en]);
+  }
+  if(candidates.length === 0){
+    // the whole selection is exhausted this game — allow repeats as a last resort
+    candidates = state.pool.slice();
+  }
+  const weights = candidates.map(wordDrawWeight);
+  const total = weights.reduce((a,b)=>a+b, 0);
+  let r = Math.random() * total;
+  for(let i=0;i<candidates.length;i++){
+    r -= weights[i];
+    if(r <= 0) return candidates[i];
+  }
+  return candidates[candidates.length - 1];
+}
+
+function pickNextWord(){
+  const { tier, reason } = pickTierForDraw();
+  state.lastDrawReason = reason;
+  state.lastDrawTier = tier;
+  return pickWordFromTier(tier);
+}
+
+function drawHintLabel(){
+  const tierName = TIER_LABELS[state.lastDrawTier] ? TIER_LABELS[state.lastDrawTier].name : '';
+  if(state.lastDrawReason === 'low') return `Palier forcé (< 21 pts) · ${tierName}`;
+  if(state.lastDrawReason === 'high') return `Palier forcé (> 79 pts) · ${tierName}`;
+  if(state.lastDrawReason === 'unique') return `Seule catégorie sélectionnée`;
+  return `Rotation régulière · ${tierName}`;
+}
+
+function nextQuestion(){
+  state.current = pickNextWord();
+  state.revealed = false;
+  state.attemptStage = 'first';
+  state.nearMiss = null;
+  state.retryOutcome = null;
+  state.session.wordsPlayed = (state.session.wordsPlayed || 0) + 1;
+}
+
+// Some French translations are shared by more than one English verb with no
+// disambiguating detail (e.g. "Commencer" = Start or Begin). In that case any
+// of them is accepted, since the prompt alone doesn't let you tell them apart.
+function expectedAnswers(verb){
+  const field = state.mode === 'present' ? 'en' : 'past';
+  const siblings = VERBS.filter(v => v.fr === verb.fr);
+  const answers = [];
+  siblings.forEach(v=>{
+    v[field].split('/').forEach(s => answers.push(s.trim().toLowerCase()));
+  });
+  return [...new Set(answers)];
+}
+
+function checkAnswer(userInput){
+  const verb = state.current;
+  const answers = expectedAnswers(verb);
+  const guess = userInput.trim().toLowerCase();
+  return answers.includes(guess);
+}
+
+// Classic Levenshtein distance.
+function levenshtein(a, b){
+  const m = a.length, n = b.length;
+  const dp = Array.from({length:m+1}, ()=> new Array(n+1).fill(0));
+  for(let i=0;i<=m;i++) dp[i][0] = i;
+  for(let j=0;j<=n;j++) dp[0][j] = j;
+  for(let i=1;i<=m;i++){
+    for(let j=1;j<=n;j++){
+      if(a[i-1] === b[j-1]) dp[i][j] = dp[i-1][j-1];
+      else dp[i][j] = 1 + Math.min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1]);
+    }
+  }
+  return dp[m][n];
+}
+
+// Finds the closest accepted answer to the guess, and returns an edit script
+// built from the PLAYER'S OWN letters — it never reveals the correct letter.
+// 'ok' = correct letter kept as-is · 'wrong' = the player's letter, highlighted,
+// needs changing · 'missing' = a gap the player needs to fill in (no letter shown)
+// · 'extra' = a letter the player typed that shouldn't be there (struck through).
+function closestAnswerWithDiff(guess, answers){
+  let best = null, bestDist = Infinity;
+  answers.forEach(ans=>{
+    const d = levenshtein(guess, ans);
+    if(d < bestDist){ bestDist = d; best = ans; }
+  });
+  const a = guess, b = best;
+  const m = a.length, n = b.length;
+  const dp = Array.from({length:m+1}, ()=> new Array(n+1).fill(0));
+  for(let i=0;i<=m;i++) dp[i][0] = i;
+  for(let j=0;j<=n;j++) dp[0][j] = j;
+  for(let i=1;i<=m;i++){
+    for(let j=1;j<=n;j++){
+      if(a[i-1] === b[j-1]) dp[i][j] = dp[i-1][j-1];
+      else dp[i][j] = 1 + Math.min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1]);
+    }
+  }
+  // backtrack
+  let i = m, j = n;
+  const ops = []; // will reverse at the end to read left-to-right
+  while(i > 0 || j > 0){
+    if(i > 0 && j > 0 && a[i-1] === b[j-1] && dp[i][j] === dp[i-1][j-1]){
+      ops.push({ch:a[i-1], status:'ok'}); i--; j--;
+    } else if(i > 0 && j > 0 && dp[i][j] === dp[i-1][j-1] + 1){
+      ops.push({ch:a[i-1], status:'wrong'}); i--; j--; // player's own letter, needs changing
+    } else if(j > 0 && (i === 0 || dp[i][j] === dp[i][j-1] + 1)){
+      ops.push({ch:null, status:'missing'}); j--; // a letter is needed here, not revealed
+    } else {
+      ops.push({ch:a[i-1], status:'extra'}); i--; // player typed one letter too many here
+    }
+  }
+  ops.reverse();
+  return { target: best, distance: bestDist, ops };
+}
+
+// Keeps only this player's own last 10 attempts per word (oldest dropped
+// first), each tagged with when it happened. No cross-player / global data
+// is ever mixed in — recordAttempt is the only thing that touches state.stats.
+function recordAttempt(verbEn, correct){
+  const s = state.stats[verbEn] || { attempts: [] };
+  if(!Array.isArray(s.attempts)) s.attempts = []; // entrées sans liste de tentatives
+  s.attempts.push({ correct, ts: Date.now() });
+  if(s.attempts.length > 10) s.attempts.shift();
+  state.stats[verbEn] = s;
+}
+
+function recordOutcome(correct){
+  const verb = state.current;
+  recordAttempt(verb.en, correct);
+
+  if(correct) state.session.correct++; else state.session.wrong++;
+  state.session.seen[verb.en] = state.session.seen[verb.en] || {correct:0, wrong:0, fr:verb.fr, color:verb.color};
+  if(correct) state.session.seen[verb.en].correct++; else state.session.seen[verb.en].wrong++;
+
+  const delta = correct ? state.gain : -state.loss;
+  state.points += delta;
+  state.lastDelta = delta;
+
+  if(state.points >= state.winThreshold) state.pendingEnd = 'victory';
+  else if(state.points <= state.loseThreshold) state.pendingEnd = 'defeat';
+  else if(state.effectiveWordLimit > 0 && state.session.wordsPlayed >= state.effectiveWordLimit) state.pendingEnd = 'limit';
+}
+
+async function submitAnswer(){
+  if(state.revealed) return;
+  const input = document.getElementById('answerInput');
+  const val = input.value;
+  const guess = val.trim().toLowerCase();
+  const verb = state.current;
+  const answers = expectedAnswers(verb);
+  const correct = answers.includes(guess);
+
+  if(state.attemptStage === 'first'){
+    if(correct){
+      recordOutcome(true);
+      state.revealed = true;
+      state.lastCorrect = true;
+      state.attemptStage = 'done';
+      await saveStats(state.player, state.stats);
+      renderQuiz();
+      return;
+    }
+    // Not correct on the first try: see if it was a near miss (1-2 letters off).
+    const diff = guess.length ? closestAnswerWithDiff(guess, answers) : null;
+    if(diff && diff.distance >= 1 && diff.distance <= 2){
+      state.nearMiss = diff;
+      state.attemptStage = 'retry';
+      state.revealed = false; // keep the input active for the retry
+      renderQuiz();
+      return;
+    }
+    // Too far off: counts as a normal mistake right away.
+    recordOutcome(false);
+    state.revealed = true;
+    state.lastCorrect = false;
+    state.attemptStage = 'done';
+    await saveStats(state.player, state.stats);
+    renderQuiz();
+    return;
+  }
+
+  if(state.attemptStage === 'retry'){
+    if(correct){
+      // Success on the 2nd try counts as neither a success nor a mistake.
+      state.retryOutcome = 'neutral';
+      state.lastDelta = 0;
+      if(state.effectiveWordLimit > 0 && state.session.wordsPlayed >= state.effectiveWordLimit) state.pendingEnd = 'limit';
+    } else {
+      recordOutcome(false);
+      state.lastCorrect = false;
+      await saveStats(state.player, state.stats);
+    }
+    state.revealed = true;
+    state.attemptStage = 'done';
+    renderQuiz();
+  }
+}
+
+function advance(){
+  if(state.pendingEnd){
+    renderResults(state.pendingEnd);
+    return;
+  }
+  nextQuestion();
+  renderQuiz();
+}
+
+function endSession(){
+  renderResults('stopped');
+}
+
+// ================= QUIZ SCREEN =================
+function letterSpansHtml(ops){
+  return ops.map(op=>{
+    if(op.status === 'ok') return `<span class="ltr-ok">${escapeHtml(op.ch)}</span>`;
+    if(op.status === 'wrong') return `<span class="ltr-wrong">${escapeHtml(op.ch)}</span>`;
+    if(op.status === 'extra') return `<span class="ltr-extra">${escapeHtml(op.ch)}</span>`;
+    return `<span class="ltr-missing">*</span>`; // missing: placeholder only, letter not revealed
+  }).join('');
+}
+
+function renderQuiz(){
+  state.screen = 'quiz';
+  brandTag.textContent = state.player;
+  const verb = state.current;
+  setTab(verb.color);
+  const wordProgress = state.effectiveWordLimit > 0
+    ? `${state.session.wordsPlayed}/${state.effectiveWordLimit} mots`
+    : `${state.session.wordsPlayed} mots (illimité)`;
+  footerNote.textContent = `${wordProgress} · Fiche piochée dans ${state.pool.length} verbe${state.pool.length>1?'s':''} sélectionné${state.pool.length>1?'s':''} · facteur ×${state.factor.toFixed(1)}`;
+
+  const answers = expectedAnswers(verb);
+  const expectedDisplay = answers.join(' ou ');
+  const modeLabel = state.mode === 'present' ? 'Présent' : 'Passé';
+  const p = positionRatio() * 100;
+  const ptsClass = state.points >= 0 ? 'pos' : 'neg';
+  const isRetry = state.attemptStage === 'retry';
+
+  let feedbackHtml = '';
+  if(state.revealed){
+    if(state.retryOutcome === 'neutral'){
+      feedbackHtml = `<div class="feedback show neutral"><span>≈ Bonne réponse à la 2ᵉ tentative — ça ne compte ni pour, ni contre toi.</span><span class="pts">+0</span></div>`;
+    } else if(state.lastCorrect){
+      feedbackHtml = `<div class="feedback show good"><span>✓ Bien joué.</span><span class="pts">+${state.lastDelta}</span></div>`;
+    } else {
+      feedbackHtml = `<div class="feedback show bad"><span>✗ Réponse : <b>${escapeHtml(expectedDisplay)}</b></span><span class="pts">${state.lastDelta}</span></div>`;
+    }
+  }
+
+  let nearMissHtml = '';
+  if(isRetry && state.nearMiss){
+    nearMissHtml = `
+      <div class="nearmiss">
+        <div class="nm-title">Presque ! Une ou deux lettres à corriger :</div>
+        <div class="nm-word">${letterSpansHtml(state.nearMiss.ops)}</div>
+        <div class="nm-note">Souligné = à changer · * = lettre manquante · barré = à enlever. Corrige et réessaie.</div>
+      </div>`;
+  }
+
+  app.innerHTML = `
+    <div class="quiz-top">
+      <div class="points-block">
+        <div class="points-num ${ptsClass}">${state.points > 0 ? '+' : ''}${state.points}</div>
+        <div class="points-sub">points</div>
+      </div>
+      <div class="quiz-top-right">
+        <div class="mode-badge">${modeLabel}</div>
+        <button type="button" class="btn-end" id="stopBtn">Terminer</button>
+      </div>
+    </div>
+
+    <div class="gauge"><div class="gauge-marker" style="left:${p}%;"></div></div>
+    <div class="gauge-labels"><span>Défaite ${state.loseThreshold}</span><span>Victoire ${state.winThreshold}</span></div>
+
+    <div class="draw-hint">${drawHintLabel()}${state.effectiveWordLimit > 0 ? ` · ${Math.max(0, state.effectiveWordLimit - state.session.wordsPlayed)} mot${Math.max(0, state.effectiveWordLimit - state.session.wordsPlayed) > 1 ? 's' : ''} restant${Math.max(0, state.effectiveWordLimit - state.session.wordsPlayed) > 1 ? 's' : ''}` : ''}</div>
+
+    <div class="prompt-wrap">
+      <div class="prompt-eyebrow">Traduis en anglais</div>
+      <div class="prompt-word">${escapeHtml(verb.fr)}</div>
+    </div>
+
+    ${!state.revealed ? `
+    <div class="answer-row">
+      <input type="text" id="answerInput" class="answer-input-tinted t-${verb.color}" placeholder="ta réponse…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="en">
+    </div>
+    <div class="enter-hint">Appuie sur <kbd>Entrée</kbd> pour ${isRetry ? 'réessayer' : 'valider'}</div>
+    ` : ''}
+
+    ${nearMissHtml}
+    ${feedbackHtml}
+
+    ${state.revealed ? `<div class="enter-hint">Appuie sur <kbd>Entrée</kbd> pour ${state.pendingEnd ? (state.pendingEnd === 'victory' ? 'voir la victoire' : 'voir le résultat') : 'continuer'}</div>` : ''}
+  `;
+
+  const input = document.getElementById('answerInput');
+  if(input){
+    if(isRetry && state.nearMiss){
+      const prevGuess = state.nearMiss.ops.filter(o=>o.status!=='missing').map(o=>o.ch).join('');
+      input.value = prevGuess;
+    }
+    input.focus();
+    if(isRetry) input.setSelectionRange(input.value.length, input.value.length);
+    input.addEventListener('keydown', e=>{
+      if(e.key !== 'Enter') return;
+      e.preventDefault();
+      e.stopPropagation();
+      submitAnswer();
+    });
+  }
+  document.getElementById('stopBtn').addEventListener('click', endSession);
+}
+
+// ================= RESULTS SCREEN =================
+function renderResults(mode){
+  state.screen = 'result';
+  setTab(null);
+  brandTag.textContent = state.player;
+  footerNote.textContent = '';
+
+  const total = state.session.correct + state.session.wrong;
+  const pct = total ? Math.round(100 * state.session.correct / total) : 0;
+
+  const byTier = {green:{c:0,w:0}, blue:{c:0,w:0}, pink:{c:0,w:0}, white:{c:0,w:0}};
+  Object.values(state.session.seen).forEach(s=>{
+    byTier[s.color].c += s.correct;
+    byTier[s.color].w += s.wrong;
+  });
+
+  const worst = Object.entries(state.session.seen)
+    .filter(([en,s]) => s.wrong > 0)
+    .sort((a,b) => b[1].wrong - a[1].wrong)
+    .slice(0,5);
+
+  let statusHtml, bigHtml, starNote = '';
+  if(mode === 'victory'){
+    statusHtml = `<div class="status win">Partie gagnée</div>`;
+    bigHtml = `<div class="big win">${state.points} pts</div>`;
+    if(state.points < MIN_VICTORY_POINTS_FOR_STARS){
+      starNote = `<div class="hint" style="text-align:center;margin-top:-8px;margin-bottom:14px;">Il faut au moins ${MIN_VICTORY_POINTS_FOR_STARS} points pour qu'une victoire valide des étoiles.</div>`;
+    }
+  } else if(mode === 'defeat'){
+    statusHtml = `<div class="status lose">Partie perdue</div>`;
+    bigHtml = `<div class="big lose">${state.points} pts</div>`;
+  } else if(mode === 'limit'){
+    statusHtml = `<div class="status stop">Limite de mots atteinte</div>`;
+    bigHtml = `<div class="big">${state.points} pts</div>`;
+  } else {
+    statusHtml = `<div class="status stop">Partie interrompue</div>`;
+    bigHtml = `<div class="big">${state.points} pts</div>`;
+  }
+
+  maybeSaveRecord(mode); // fire and forget — doesn't block showing the screen
+
+  app.innerHTML = `
+    <div class="result-hero">
+      ${statusHtml}
+      ${bigHtml}
+      <div class="sub">${pct}% de réussite · ${state.session.correct} bonne${state.session.correct>1?'s':''} sur ${total || 0} · ${state.session.wordsPlayed || 0} mot${(state.session.wordsPlayed||0)>1?'s':''} testé${(state.session.wordsPlayed||0)>1?'s':''}</div>
+    </div>
+    ${starNote}
+
+    <div class="breakdown">
+      ${TIER_ORDER.map(k=>{
+        const t = byTier[k];
+        const tot = t.c + t.w;
+        const p = tot ? Math.round(100*t.c/tot) : 0;
+        return `<div class="bd-row">
+          <span class="dot t-${k}"></span>
+          <span class="name">${TIER_LABELS[k].name}</span>
+          <span class="bd-track"><span class="bd-fill" style="width:${p}%; background:var(--tier-${k==='pink'?'violet':k});"></span></span>
+          <span class="bd-num">${tot ? p + '%' : '—'}</span>
+        </div>`;
+      }).join('')}
+    </div>
+
+    ${worst.length ? `
+    <div class="worst">
+      <h3>À revoir en priorité</h3>
+      ${worst.map(([en,s])=>`
+        <div class="worst-item">
+          <span>${escapeHtml(en)} <span class="fr">— ${escapeHtml(s.fr)}</span></span>
+          <span class="fails">${s.wrong} raté${s.wrong>1?'s':''}</span>
+        </div>
+      `).join('')}
+    </div>` : ''}
+
+    <button class="btn-primary" id="continueBtn">${mode === 'stopped' ? "Reprendre où j'en étais" : 'Rejouer une partie'}</button>
+    <button class="btn-ghost" id="profileBtn">Voir mon profil</button>
+    <button class="btn-ghost" id="restartBtn">Changer de joueur / réglages</button>
+  `;
+
+  document.getElementById('continueBtn').addEventListener('click', ()=>{
+    if(mode !== 'stopped'){
+      state.points = 0;
+      state.pendingEnd = null;
+      state.session = { correct:0, wrong:0, seen:{}, wordsPlayed:0 };
+      state.tierCycleIndex = 0;
+    }
+    nextQuestion();
+    renderQuiz();
+  });
+  document.getElementById('profileBtn').addEventListener('click', renderProfile);
+  document.getElementById('restartBtn').addEventListener('click', renderGameSetup);
+}
+
+// ================= PROFILE SCREEN =================
+function starGlyphs(n){
+  const full = '★'.repeat(n);
+  const empty = '☆'.repeat(5 - n);
+  return full + empty;
+}
+
+function renderProfile(){
+  state.screen = 'profile';
+  setTab(null);
+  brandTag.textContent = state.player;
+  footerNote.textContent = '';
+
+  const entries = Object.entries(state.records)
+    .map(([key, r]) => ({ key, r, stars: starsFor(r) }))
+    .sort((a,b)=>{
+      if(b.stars !== a.stars) return b.stars - a.stars;
+      return b.r.points - a.r.points;
+    });
+
+  const totalStars = entries.reduce((sum, e) => sum + e.stars, 0);
+
+  app.innerHTML = `
+    <div class="result-hero" style="padding-bottom:8px;">
+      <div class="status stop">Profil</div>
+      <div class="big" style="font-size:28px;">${escapeHtml(state.player)}</div>
+      <div class="total-stars">★ ${totalStars} <span class="total-stars-label">étoile${totalStars>1?'s':''} au total</span></div>
+      <div class="sub">${entries.length} combinaison${entries.length>1?'s':''} jouée${entries.length>1?'s':''}</div>
+    </div>
+
+    ${entries.length ? `
+    <div class="profile-list" id="profileList">
+      ${entries.map(({key, r, stars})=>`
+        <div class="profile-row" data-key="${escapeHtml(key)}">
+          <div class="profile-row-main">
+            <div class="profile-combo">${comboCubesHtml(r.tierKeys)} <span class="combo-mode-label">${r.mode === 'present' ? 'Présent' : 'Passé'}</span></div>
+            <div class="profile-meta">facteur ×${r.factor.toFixed(1)}${r.victory ? ' · victoire' : ` · ${r.points} pts`}</div>
+          </div>
+          <div class="profile-stars ${stars>0?'has-stars':''}">${starGlyphs(stars)}</div>
+          ${stars === 0 ? `<button type="button" class="btn-trash" data-del="${escapeHtml(key)}" title="Supprimer cette ligne">🗑</button>` : ''}
+        </div>
+      `).join('')}
+    </div>` : `
+    <div class="hint" style="text-align:center;padding:20px 0;">Aucune partie terminée pour l'instant. Joue une partie pour commencer à remplir ton profil !</div>
+    `}
+
+    <div class="reset-block">
+      <div class="hint" style="margin-top:0;">Réinitialise les statistiques de réussite/échec par mot (les tirages redeviennent neutres) — n'affecte pas tes étoiles ni tes records.</div>
+      <button type="button" class="btn-purge" id="purgeBtn">Réinitialiser mes statistiques de mots</button>
+      <div id="purgeZone"></div>
+    </div>
+
+    <button class="btn-ghost" id="leaderboardBtn">Voir le classement</button>
+    <button class="btn-ghost" id="backBtn">Retour</button>
+  `;
+
+  document.querySelectorAll('.btn-trash').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const key = btn.dataset.del;
+      delete state.records[key];
+      await saveRecords(state.player, state.records);
+      renderProfile();
+    });
+  });
+
+  document.getElementById('purgeBtn').addEventListener('click', ()=>{
+    const zone = document.getElementById('purgeZone');
+    const name = state.player;
+    zone.innerHTML = `
+      <div class="purge-confirm">
+        <span>Effacer les statistiques de mots de « ${escapeHtml(name)} » ?</span>
+        <button type="button" id="purgeYes">Oui, effacer</button>
+        <button type="button" class="cancel" id="purgeNo">Annuler</button>
+      </div>`;
+    document.getElementById('purgeYes').addEventListener('click', async ()=>{
+      await purgePlayerStats(name);
+      zone.innerHTML = `<div class="hint" style="color:var(--good);margin-top:10px;">Statistiques de mots de « ${escapeHtml(name)} » réinitialisées. Étoiles et records conservés.</div>`;
+    });
+    document.getElementById('purgeNo').addEventListener('click', ()=>{ zone.innerHTML = ''; });
+  });
+
+  document.getElementById('leaderboardBtn').addEventListener('click', renderLeaderboard);
+  document.getElementById('backBtn').addEventListener('click', renderGameSetup);
+}
+
+// ================= LEADERBOARD SCREEN =================
+async function renderLeaderboard(){
+  state.screen = 'leaderboard';
+  setTab(null);
+  brandTag.textContent = 'Classement';
+  footerNote.textContent = '';
+
+  app.innerHTML = `<div class="loading">Chargement du classement…</div>`;
+  const entries = await loadLeaderboard();
+
+  app.innerHTML = `
+    <div class="result-hero" style="padding-bottom:8px;">
+      <div class="status stop">Classement</div>
+      <div class="big" style="font-size:28px;">★ Étoiles</div>
+      <div class="sub">${entries.length} joueur${entries.length>1?'s':''} classé${entries.length>1?'s':''} sur ce navigateur</div>
+    </div>
+
+    ${entries.length ? `
+    <div class="profile-list">
+      ${entries.map((e, i)=>`
+        <div class="profile-row ${e.name === state.player ? 'lb-me' : ''}">
+          <div class="profile-row-main" style="display:flex;align-items:center;gap:10px;">
+            <span class="lb-rank">${i+1}</span>
+            <div class="profile-combo">${escapeHtml(e.name)}${e.name === state.player ? ' <span class="lb-you">(toi)</span>' : ''}</div>
+          </div>
+          <div class="profile-stars has-stars">★ ${e.totalStars || 0}</div>
+        </div>
+      `).join('')}
+    </div>` : `
+    <div class="hint" style="text-align:center;padding:20px 0;">Personne au classement pour l'instant. Termine une partie pour y apparaître !</div>
+    `}
+
+    <button class="btn-ghost" id="backBtn2">Retour</button>
+  `;
+
+  document.getElementById('backBtn2').addEventListener('click', ()=>{
+    state.player.trim() ? renderProfile() : renderPlayerSelect();
+  });
+}
+</script>
+</body>
+</html>
