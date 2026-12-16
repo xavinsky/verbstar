@@ -692,6 +692,8 @@
   <div class="footer-note" id="footerNote"></div>
 </div>
 
+<script src="scoring-verbstar.js" onerror="this.remove()"></script>
+<script src="scoring-ui.js" onerror="this.remove()"></script>
 <script>
 const VERBS = [{"en": "Accept", "past": "Accepted", "fr": "Accepter", "color": "pink"}, {"en": "Feel", "past": "Felt", "fr": "Ressentir", "color": "blue"}, {"en": "Make", "past": "Made", "fr": "Fabriquer", "color": "green"}, {"en": "Stand", "past": "Stood", "fr": "Être debout", "color": "pink"}, {"en": "Add", "past": "Added", "fr": "Ajouter", "color": "pink"}, {"en": "Fill", "past": "Filled", "fr": "Remplir", "color": "white"}, {"en": "Mean", "past": "Meant", "fr": "Signifier", "color": "blue"}, {"en": "Start", "past": "Started", "fr": "Commencer", "color": "blue"}, {"en": "Agree", "past": "Agreed", "fr": "Être d'accord", "color": "pink"}, {"en": "Find", "past": "Found", "fr": "Trouver", "color": "blue"}, {"en": "Meet", "past": "Met", "fr": "Rencontrer", "color": "pink"}, {"en": "Stay", "past": "Stayed", "fr": "Rester", "color": "pink"}, {"en": "Allow", "past": "Allowed", "fr": "Autoriser", "color": "pink"}, {"en": "Finish", "past": "Finished", "fr": "Finir", "color": "white"}, {"en": "Move", "past": "Moved", "fr": "Bouger", "color": "blue"}, {"en": "Stop", "past": "Stopped", "fr": "S'arrêter", "color": "pink"}, {"en": "Answer", "past": "Answered", "fr": "Répondre", "color": "green"}, {"en": "Fly", "past": "Flew", "fr": "Voler (air)", "color": "white"}, {"en": "Need", "past": "Needed", "fr": "Avoir besoin", "color": "pink"}, {"en": "Study", "past": "Studied", "fr": "Étudier", "color": "white"}, {"en": "Ask", "past": "Asked", "fr": "Demander", "color": "green"}, {"en": "Forget", "past": "Forgot", "fr": "Oublier", "color": "green"}, {"en": "Open", "past": "Opened", "fr": "Ouvrir", "color": "green"}, {"en": "Succeed", "past": "Succeeded", "fr": "Réussir", "color": "white"}, {"en": "Become", "past": "Became", "fr": "Devenir", "color": "blue"}, {"en": "Get", "past": "Got", "fr": "Obtenir", "color": "green"}, {"en": "Organize", "past": "Organized", "fr": "Organiser", "color": "white"}, {"en": "Suggest", "past": "Suggested", "fr": "Suggérer", "color": "white"}, {"en": "Begin", "past": "Began", "fr": "Commencer", "color": "blue"}, {"en": "Give", "past": "Gave", "fr": "Donner", "color": "blue"}, {"en": "Pay", "past": "Paid", "fr": "Payer", "color": "pink"}, {"en": "Swim", "past": "Swam", "fr": "Nager", "color": "green"}, {"en": "Believe", "past": "Believed", "fr": "Croire", "color": "blue"}, {"en": "Go", "past": "Went", "fr": "Aller", "color": "green"}, {"en": "Play", "past": "Played", "fr": "Jouer", "color": "green"}, {"en": "Take", "past": "Took", "fr": "Prendre", "color": "green"}, {"en": "Borrow", "past": "Borrowed", "fr": "Emprunter", "color": "white"}, {"en": "Grow", "past": "Grew", "fr": "Grandir", "color": "pink"}, {"en": "Prefer", "past": "Preferred", "fr": "Préférer", "color": "green"}, {"en": "Talk", "past": "Talked", "fr": "Parler (informel)", "color": "green"}, {"en": "Break", "past": "Broke", "fr": "Casser", "color": "white"}, {"en": "Guess", "past": "Guessed", "fr": "Deviner", "color": "white"}, {"en": "Prepare", "past": "Prepared", "fr": "Préparer", "color": "white"}, {"en": "Teach", "past": "Taught", "fr": "Enseigner", "color": "white"}, {"en": "Bring", "past": "Brought", "fr": "Apporter", "color": "blue"}, {"en": "Happen", "past": "Happened", "fr": "Se passer", "color": "blue"}, {"en": "Promise", "past": "Promised", "fr": "Promettre", "color": "white"}, {"en": "Tell", "past": "Told", "fr": "Raconter", "color": "green"}, {"en": "Brush", "past": "Brushed", "fr": "Brosser", "color": "white"}, {"en": "Hate", "past": "Hated", "fr": "Détester", "color": "green"}, {"en": "Pull", "past": "Pulled", "fr": "Tirer", "color": "white"}, {"en": "Think", "past": "Thought", "fr": "Penser", "color": "green"}, {"en": "Build", "past": "Built", "fr": "Construire", "color": "white"}, {"en": "Hear", "past": "Heard", "fr": "Entendre", "color": "green"}, {"en": "Push", "past": "Pushed", "fr": "Pousser", "color": "white"}, {"en": "Throw", "past": "Threw", "fr": "Jeter", "color": "white"}, {"en": "Buy", "past": "Bought", "fr": "Acheter", "color": "green"}, {"en": "Help", "past": "Helped", "fr": "Aider", "color": "green"}, {"en": "Put", "past": "Put", "fr": "Poser", "color": "blue"}, {"en": "Touch", "past": "Touched", "fr": "Toucher", "color": "white"}, {"en": "Call", "past": "Called", "fr": "Appeler", "color": "blue"}, {"en": "Hide", "past": "Hid", "fr": "Cacher", "color": "white"}, {"en": "Rain", "past": "Rained", "fr": "Pleuvoir", "color": "white"}, {"en": "Travel", "past": "Traveled", "fr": "Voyager", "color": "white"}, {"en": "Can", "past": "Could", "fr": "Pouvoir", "color": "green"}, {"en": "Hold", "past": "Held", "fr": "Tenir", "color": "blue"}, {"en": "Read", "past": "Read", "fr": "Lire", "color": "green"}, {"en": "Try", "past": "Tried", "fr": "Essayer", "color": "green"}, {"en": "Carry", "past": "Carried", "fr": "(Trans)porter", "color": "white"}, {"en": "Hope", "past": "Hoped", "fr": "Espérer", "color": "pink"}, {"en": "Remember", "past": "Remembered", "fr": "Se souvenir", "color": "pink"}, {"en": "Turn", "past": "Turned", "fr": "Tourner", "color": "blue"}, {"en": "Change", "past": "Changed", "fr": "Changer", "color": "pink"}, {"en": "Hurry", "past": "Hurried", "fr": "Se dépêcher", "color": "white"}, {"en": "Repeat", "past": "Repeated", "fr": "Répéter", "color": "white"}, {"en": "Understand", "past": "Understood", "fr": "Comprendre", "color": "green"}, {"en": "Choose", "past": "Chose", "fr": "Choisir", "color": "white"}, {"en": "Imagine", "past": "Imagined", "fr": "Imaginer", "color": "white"}, {"en": "Reply", "past": "Replied", "fr": "Répondre", "color": "white"}, {"en": "Use", "past": "Used", "fr": "Utiliser", "color": "blue"}, {"en": "Clean", "past": "Cleaned", "fr": "Nettoyer", "color": "white"}, {"en": "Improve", "past": "Improved", "fr": "Améliorer", "color": "white"}, {"en": "Return", "past": "Returned", "fr": "Retourner", "color": "white"}, {"en": "Visit", "past": "Visited", "fr": "Visiter", "color": "white"}, {"en": "Close", "past": "Closed", "fr": "Fermer", "color": "green"}, {"en": "Invite", "past": "Invited", "fr": "Inviter", "color": "white"}, {"en": "Run", "past": "Ran", "fr": "Courir", "color": "green"}, {"en": "Wait", "past": "Waited", "fr": "Attendre", "color": "pink"}, {"en": "Come", "past": "Came", "fr": "Venir", "color": "green"}, {"en": "Join", "past": "Joined", "fr": "Joindre", "color": "white"}, {"en": "Save", "past": "Saved", "fr": "Sauver", "color": "white"}, {"en": "Wake", "past": "Woke", "fr": "Se réveiller", "color": "green"}, {"en": "Cook", "past": "Cooked", "fr": "Cuisiner", "color": "white"}, {"en": "Jump", "past": "Jumped", "fr": "Sauter", "color": "white"}, {"en": "Say", "past": "Said", "fr": "Dire (contenu)", "color": "green"}, {"en": "Walk", "past": "Walked", "fr": "Marcher", "color": "green"}, {"en": "Copy", "past": "Copied", "fr": "Copier", "color": "white"}, {"en": "Keep", "past": "Kept", "fr": "Garder", "color": "blue"}, {"en": "See", "past": "Saw", "fr": "Voir (involontaire)", "color": "green"}, {"en": "Want", "past": "Wanted", "fr": "Vouloir", "color": "green"}, {"en": "Cry", "past": "Cried", "fr": "Pleurer", "color": "white"}, {"en": "Know", "past": "Knew", "fr": "Connaître", "color": "green"}, {"en": "Sell", "past": "Sold", "fr": "Vendre", "color": "white"}, {"en": "Wash", "past": "Washed", "fr": "Laver / Se laver", "color": "green"}, {"en": "Cut", "past": "Cut", "fr": "Couper", "color": "white"}, {"en": "Laugh", "past": "Laughed", "fr": "Rire", "color": "white"}, {"en": "Send", "past": "Sent", "fr": "Envoyer", "color": "pink"}, {"en": "Watch", "past": "Watched", "fr": "Regarder (mouvement)", "color": "green"}, {"en": "Dance", "past": "Danced", "fr": "Danser", "color": "green"}, {"en": "Learn", "past": "Learned/Learnt", "fr": "Apprendre", "color": "green"}, {"en": "Share", "past": "Shared", "fr": "Partager", "color": "white"}, {"en": "Wear", "past": "Wore", "fr": "Porter (habits)", "color": "green"}, {"en": "Decide", "past": "Decided", "fr": "Décider", "color": "pink"}, {"en": "Leave", "past": "Left", "fr": "Partir", "color": "blue"}, {"en": "Show", "past": "Showed", "fr": "Montrer", "color": "blue"}, {"en": "Win", "past": "Won", "fr": "Gagner", "color": "pink"}, {"en": "Do", "past": "Did", "fr": "Faire", "color": "green"}, {"en": "Lend", "past": "Lent", "fr": "Prêter", "color": "white"}, {"en": "Shut", "past": "Shut", "fr": "Fermer (fort)", "color": "white"}, {"en": "Wish", "past": "Wished", "fr": "Souhaiter", "color": "white"}, {"en": "Draw", "past": "Drew", "fr": "Dessiner", "color": "green"}, {"en": "Let", "past": "Let", "fr": "Laisser", "color": "blue"}, {"en": "Sing", "past": "Sang", "fr": "Chanter", "color": "green"}, {"en": "Work", "past": "Worked", "fr": "Travailler", "color": "green"}, {"en": "Drink", "past": "Drank", "fr": "Boire", "color": "green"}, {"en": "Like", "past": "Liked", "fr": "Aimer (tête)", "color": "green"}, {"en": "Sit", "past": "Sat", "fr": "S'asseoir", "color": "pink"}, {"en": "Worry", "past": "Worried", "fr": "S'inquiéter", "color": "white"}, {"en": "Drive", "past": "Drove", "fr": "Conduire", "color": "white"}, {"en": "Listen", "past": "Listened", "fr": "Écouter", "color": "green"}, {"en": "Sleep", "past": "Slept", "fr": "Dormir", "color": "green"}, {"en": "Write", "past": "Wrote", "fr": "Écrire", "color": "green"}, {"en": "Eat", "past": "Ate", "fr": "Manger", "color": "green"}, {"en": "Live", "past": "Lived", "fr": "Vivre", "color": "green"}, {"en": "Smile", "past": "Smiled", "fr": "Sourire", "color": "white"}, {"en": "Enjoy", "past": "Enjoyed", "fr": "Aimer (corps)", "color": "white"}, {"en": "Look", "past": "Looked", "fr": "Regarder (statique)", "color": "green"}, {"en": "Speak", "past": "Spoke", "fr": "Parler (formel)", "color": "green"}, {"en": "Explain", "past": "Explained", "fr": "Expliquer", "color": "white"}, {"en": "Lose", "past": "Lost", "fr": "Perdre", "color": "pink"}, {"en": "Spell", "past": "Spelled/Spelt", "fr": "Épeler", "color": "white"}, {"en": "Fall", "past": "Fell", "fr": "Tomber", "color": "white"}, {"en": "Love", "past": "Loved", "fr": "Aimer (cœur)", "color": "green"}, {"en": "Spend", "past": "Spent", "fr": "Dépenser", "color": "white"}];
 
@@ -967,6 +969,50 @@ async function saveStats(player, stats){
   try{ lsSet('stats:' + player, JSON.stringify(stats)); }catch(e){}
 }
 
+// ---------- scores en ligne (panneau commun scoring-ui.js, facultatif) ----------
+// Entrées de sauvegarde : une par combinaison gagnée, clé = clé de la combinaison, valeur = étoiles (1 à 5).
+async function compileOnline(){
+  const records = await loadRecords(state.player);
+  const entries = {};
+  for(const [key, r] of Object.entries(records)){
+    const n = starsFor(r);
+    if(n > 0) entries[key] = n;
+  }
+  return { verbstar: entries };
+}
+// Recrée, pour chaque combinaison sauvegardée, un record minimal de même nombre d'étoiles, sans jamais baisser
+// un record local.
+async function restoreOnline(localUser, data){
+  const saved = (data && data.verbstar) || {};
+  const records = await loadRecords(localUser);
+  for(const [key, n] of Object.entries(saved)){
+    const [tiers, mode] = key.split('|');
+    const tierKeys = tiers.split('+').filter(k => TIER_LABELS[k]);
+    if(!tierKeys.length || (mode !== 'present' && mode !== 'passe')) continue;
+    if(starsFor(records[key]) >= n) continue;
+    records[key] = { factor: factorForStars(n), points: HARDCODED_WIN_THRESHOLD, victory: true, mode, tierKeys };
+  }
+  await saveRecords(localUser, records);
+  await updateLeaderboardEntry(localUser, totalStarsOf(records));
+  if(!state.knownPlayers.includes(localUser)){
+    state.knownPlayers.push(localUser);
+    await saveKnownPlayers(state.knownPlayers);
+  }
+  state.player = localUser;
+  state.records = records;
+}
+function openOnlineScores(localUser){
+  if(!window.ScoringUI) return;
+  ScoringUI.configure({
+    getLocalUser: () => localUser,
+    metrics: [{ id: 'stars', label: "Total d'étoiles", value: async () => totalStarsOf(await loadRecords(localUser)) }],
+    compile: compileOnline,
+    restore: restoreOnline,
+    onClose: ()=>{ if(state.screen === 'player') renderPlayerSelect(); }
+  });
+  localUser ? ScoringUI.open() : ScoringUI.openRestore();
+}
+
 // ---------- init ----------
 async function init(){
   state.knownPlayers = await loadKnownPlayers();
@@ -1005,6 +1051,7 @@ function renderPlayerSelect(){
     <button class="btn-primary" id="continueBtn2">Continuer</button>
     <button class="btn-ghost" id="profileLink">Voir mon profil</button>
     <button class="btn-ghost" id="leaderboardLink">Voir le classement</button>
+    <button class="btn-ghost" id="onlineLink">Scores en ligne</button>
   `;
 
   const nameInput = document.getElementById('nameInput');
@@ -1054,6 +1101,7 @@ function renderPlayerSelect(){
     renderProfile();
   });
   document.getElementById('leaderboardLink').addEventListener('click', renderLeaderboard);
+  document.getElementById('onlineLink').addEventListener('click', ()=> openOnlineScores(state.player.trim()));
 }
 
 function renderGameSetup(){
@@ -1105,6 +1153,7 @@ function renderGameSetup(){
     <div class="hint" style="text-align:center;">Victoire à ${HARDCODED_WIN_THRESHOLD} pts · défaite à ${HARDCODED_LOSE_THRESHOLD} pts · ${HARDCODED_WORD_LIMIT} mots par partie.</div>
 
     <button class="btn-primary" id="startBtn">Commencer</button>
+    <button class="btn-ghost" id="onlineBtn">Scores en ligne</button>
   `;
 
   updateModeHint();
@@ -1140,6 +1189,7 @@ function renderGameSetup(){
     });
   });
   document.getElementById('startBtn').addEventListener('click', startGame);
+  document.getElementById('onlineBtn').addEventListener('click', ()=> openOnlineScores(state.player));
 }
 
 async function purgePlayerStats(name){
@@ -1775,6 +1825,7 @@ function renderProfile(){
     </div>
 
     <button class="btn-ghost" id="leaderboardBtn">Voir le classement</button>
+    <button class="btn-ghost" id="onlineProfileBtn">Scores en ligne</button>
     <button class="btn-ghost" id="backBtn">Retour</button>
   `;
 
@@ -1804,6 +1855,7 @@ function renderProfile(){
   });
 
   document.getElementById('leaderboardBtn').addEventListener('click', renderLeaderboard);
+  document.getElementById('onlineProfileBtn').addEventListener('click', ()=> openOnlineScores(state.player));
   document.getElementById('backBtn').addEventListener('click', renderGameSetup);
 }
 
