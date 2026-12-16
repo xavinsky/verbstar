@@ -129,6 +129,21 @@ function tierCounts(){
 
 function clamp(v,min,max){ return Math.max(min, Math.min(max, v)); }
 
+// ---------- mois et révisions ----------
+// Les classements en ligne sont mensuels. Les étoiles d'une ligne de score durent tant que les verbes de ses
+// couleurs ne sont pas modifiés : une sélection de plusieurs couleurs dépend de chacune d'elles.
+const RELEASE_MONTH = '2026-12'; // mois de la première publication
+// Couleurs modifiées depuis la publication, par clé de couleur (ex. 'blue') : mois (AAAA-MM) de la modification.
+// Les lignes de score obtenues avant ce mois sont remises à zéro.
+const REVISIONS = {};
+function currentMonth(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+function monthLabel(m){ const [y, mo] = m.split('-').map(Number); return new Date(y, mo - 1, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }); }
+// Révision d'une sélection : la plus récente de ses couleurs (les mois AAAA-MM se comparent comme du texte).
+function comboRevision(tierKeys){
+  return tierKeys.reduce((rev, k) => ((REVISIONS[k] || RELEASE_MONTH) > rev ? REVISIONS[k] : rev), RELEASE_MONTH);
+}
+function recordIsCurrent(r){ return (r.rev || RELEASE_MONTH) === comboRevision(r.tierKeys || []); }
+
 // A "combo" is a tier selection + mode, e.g. green+blue verbs, present tense.
 // Records are tracked per combo; the factor used is part of the record itself,
 // not the key, since a smaller factor at equal-or-better outcome supersedes it.
@@ -272,8 +287,12 @@ async function loadRecords(player){
     const raw = lsGet('records:' + player);
     if(raw){
       const all = JSON.parse(raw);
-      const kept = {};
-      for(const [k, r] of Object.entries(all)){ if(validTierKeys(r.tierKeys)) kept[k] = r; }
+      const kept = {}, reset = [];
+      for(const [k, r] of Object.entries(all)){
+        if(!validTierKeys(r.tierKeys)) continue;
+        if(recordIsCurrent(r)) kept[k] = r; else reset.push(k);
+      }
+      if(reset.length) noteReset(player, reset);
       if(Object.keys(kept).length !== Object.keys(all).length){
         await saveRecords(player, kept);
         await updateLeaderboardEntry(player, totalStarsOf(kept));
@@ -282,6 +301,22 @@ async function loadRecords(player){
     }
   }catch(e){}
   return {};
+}
+// Les lignes remises à zéro parce qu'un exercice a changé sont notées pour le profil, le mois où cela arrive.
+function noteReset(player, keys){
+  const month = currentMonth();
+  let note = null;
+  try{ note = JSON.parse(lsGet('reset:' + player)); }catch(e){}
+  const all = note && note.month === month ? note.keys : [];
+  for(const k of keys){ if(!all.includes(k)) all.push(k); }
+  try{ lsSet('reset:' + player, JSON.stringify({ month, keys: all })); }catch(e){}
+}
+function resetNoteHtml(player){
+  let note = null;
+  try{ note = JSON.parse(lsGet('reset:' + player)); }catch(e){}
+  if(!note || note.month !== currentMonth() || !note.keys.length) return '';
+  const labels = note.keys.map(k => { const [tiers, mode] = k.split('|'); return comboLabel(tiers.split('+'), mode); });
+  return `<div class="muted">Étoiles remises à zéro en ${monthLabel(note.month)}, exercice modifié : ${escapeHtml(labels.join(', '))}.</div>`;
 }
 function loadCategory(p){
   try{
@@ -330,6 +365,7 @@ async function maybeSaveRecord(mode){
     mode: state.mode,
     handicap: handicap(),
     tierKeys: state.activeTierKeys.slice(),
+    rev: comboRevision(state.activeTierKeys),
   };
   const existing = state.records[key] || null;
   const before = starsFor(existing);
@@ -364,13 +400,14 @@ async function saveStats(player, stats){
 }
 
 // ---------- scores en ligne (panneau commun scoring-ui.js, facultatif) ----------
-// Entrées de sauvegarde : une par combinaison gagnée, clé = clé de la combinaison, valeur = étoiles (1 à 5).
+// Entrées de sauvegarde : une par combinaison gagnée, clé = clé de la combinaison@révision, valeur = étoiles (1 à 5).
+// La métrique en ligne porte le mois (`stars:AAAA-MM`).
 async function compileOnline(){
   const records = await loadRecords(state.player);
   const entries = {};
   for(const [key, r] of Object.entries(records)){
     const n = starsFor(r);
-    if(n > 0) entries[key] = n;
+    if(n > 0) entries[key + '@' + (r.rev || RELEASE_MONTH)] = n;
   }
   const category = loadCategory(state.player);
   if(category) entries.category = category;
@@ -385,13 +422,17 @@ async function restoreOnline(localUser, data){
   const category = CATEGORIES[saved.category] ? saved.category : null;
   const hc = category ? CATEGORIES[category].handicap : 0;
   if(category) saveCategory(localUser, category);
-  for(const [key, n] of Object.entries(saved)){
-    if(key === 'category') continue;
+  for(const [entry, n] of Object.entries(saved)){
+    if(entry === 'category') continue;
+    const [key, savedRev] = entry.split('@');
+    const rev = savedRev || RELEASE_MONTH;
     const [tiers, mode] = key.split('|');
     const tierKeys = tiers.split('+').filter(k => TIER_LABELS[k]);
     if(!validTierKeys(tierKeys) || (mode !== 'present' && mode !== 'passe')) continue;
+    // Une sauvegarde faite avant la modification d'un exercice ne redonne pas ses étoiles.
+    if(rev !== comboRevision(tierKeys)) continue;
     if(starsFor(records[key]) >= n) continue;
-    records[key] = { factor: factorForStars(Math.min(5, n + hc)), points: HARDCODED_WIN_THRESHOLD, victory: true, handicap: hc, mode, tierKeys };
+    records[key] = { factor: factorForStars(Math.min(5, n + hc)), points: HARDCODED_WIN_THRESHOLD, victory: true, handicap: hc, mode, tierKeys, rev };
   }
   await saveRecords(localUser, records);
   await updateLeaderboardEntry(localUser, totalStarsOf(records));
@@ -406,7 +447,7 @@ async function restoreOnline(localUser, data){
 function onlineHost(localUser){
   return {
     getLocalUser: () => (localUser && state.knownPlayers.includes(localUser)) ? localUser : '',
-    metrics: [{ id: 'stars', label: "Total d'étoiles", format: v => '★ ' + v, value: async () => totalStarsOf(await loadRecords(localUser)) }],
+    metrics: [{ id: 'stars:' + currentMonth(), label: "Total d'étoiles de " + monthLabel(currentMonth()), format: v => '★ ' + v, value: async () => totalStarsOf(await loadRecords(localUser)) }],
     compile: compileOnline,
     restore: restoreOnline,
     onClose: ()=>{
@@ -1245,6 +1286,7 @@ function renderProfile(){
       <div class="muted">${CATEGORIES[state.category] ? CATEGORIES[state.category].name : ''}</div>
       <div class="total-stars">★ ${totalStars} <span class="muted">étoile${totalStars>1?'s':''} au total</span></div>
       <div class="muted">${entries.length} ligne${entries.length>1?'s':''} de score jouée${entries.length>1?'s':''} sur 10</div>
+      ${resetNoteHtml(state.player)}
     </div>
 
     ${entries.length ? `
@@ -1329,6 +1371,8 @@ function renderRules(){
       <li>Tu choisis un niveau de risque : plus il y a d'étoiles, plus les erreurs coûtent cher et plus les bonnes réponses rapportent peu. À partir de 3 étoiles, tu as aussi plus de mots dans la partie.</li>
       <li>Une victoire (au moins ${MIN_VICTORY_POINTS_FOR_STARS} points) te donne les étoiles du niveau de risque choisi. On garde ton meilleur résultat par ligne de score.</li>
       <li>Le total des étoiles de toutes tes lignes forme ton score.</li>
+      <li>Les classements en ligne sont mensuels : chaque mois a son classement des étoiles.</li>
+      <li>Tes étoiles restent d'un mois à l'autre, sauf si les verbes d'une couleur ont été modifiés : la ligne de score qui contient cette couleur (la couleur seule, ou la sélection de tous les niveaux) repart de zéro. Le profil indique les lignes remises à zéro.</li>
     </ul>
     <h3>Les catégories</h3>
     <ul>
@@ -1366,7 +1410,7 @@ async function renderLeaderboard(){
   const box = document.getElementById('rankingBox');
   if(window.ScoringUI){
     const player = state.player.trim();
-    await ScoringUI.renderRanking(box, Object.assign(onlineHost(player), { local: [{ metric: 'stars', rows }] }));
+    await ScoringUI.renderRanking(box, Object.assign(onlineHost(player), { local: [{ metric: 'stars:' + currentMonth(), rows }] }));
   } else {
     box.innerHTML = rows.length ? '<div class="profile-list">' + rows.map((r, i) =>
       `<div class="profile-row"><span class="lb-name"><span class="lb-rank">${i+1}</span>${escapeHtml(r.name)}</span><span class="star-glyphs has">★ ${r.value}</span></div>`).join('') + '</div>'
