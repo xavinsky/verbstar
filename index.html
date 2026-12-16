@@ -1325,7 +1325,7 @@ async function renderLeaderboard(){
   const entries = await loadLeaderboard();
   const rows = entries.map(e => ({
     name: e.name,
-    note: CATEGORIES[e.category] ? '· ' + CATEGORIES[e.category].name : '',
+    category: e.category,
     value: e.totalStars || 0,
     me: e.name === state.player,
   }));
