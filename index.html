@@ -18,7 +18,6 @@
     <li><a class="item" href="#" data-nav="rules">Règles du jeu</a></li>
     <li><a class="item" href="../edustar/index.html">EduStar</a></li>
   </ul>
-  <span class="nav-sub" id="brandTag"></span>
   <!-- Remplacé à la publication par la date et le commit (voir .github/workflows/pages.yml). -->
   <span class="version" id="version" title="Version du site">version locale</span>
 </nav>
@@ -64,6 +63,7 @@ let state = {
   category: null, // clé de CATEGORIES, demandée à la création du joueur
   knownPlayers: [],
   tiers: { green:true, blue:true, pink:true, white:true },
+  pickSource: 'suggest', // 'suggest' | 'custom' | 'max'
   mode: 'present', // present | passe
   factor: 10,       // one of STAR_FACTORS (10, 1, 0.5, 0.3, 0.1) — auto-preselected per combo
   winThreshold: 100,
@@ -93,11 +93,12 @@ let state = {
 
 const app = document.getElementById('app');
 const footerNote = document.getElementById('footerNote');
-const brandTag = document.getElementById('brandTag');
 
 // Barre du haut : l'onglet courant suit l'écran affiché ; pendant une partie, les onglets sont inactifs.
 const NAV_OF_SCREEN = { player:'play', setup:'play', quiz:'play', result:'play', profile:'profile', leaderboard:'leaderboard', rules:'rules' };
 function markNav(){
+  const pa = document.querySelector('[data-nav=profile]');
+  pa.textContent = knownCurrentPlayer() ? 'Profil ' + state.player.trim() : 'Profil';
   document.querySelectorAll('[data-nav]').forEach(a=>{
     a.classList.toggle('on', a.dataset.nav === NAV_OF_SCREEN[state.screen]);
     a.classList.toggle('disabled', state.screen === 'quiz');
@@ -142,7 +143,7 @@ function comboLabel(tierKeys, mode){
 function comboCubesHtml(tierKeys){
   return tierKeys.slice()
     .sort((a,b)=> TIER_LABELS[a].order - TIER_LABELS[b].order)
-    .map(k => `<span class="lvl-cube t-${k}">${TIER_LABELS[k].order}</span>`)
+    .map(k => `<span class="lvl-cube lv-${TIER_LABELS[k].order}">${TIER_LABELS[k].order}</span>`)
     .join('');
 }
 
@@ -330,11 +331,13 @@ async function maybeSaveRecord(mode){
     tierKeys: state.activeTierKeys.slice(),
   };
   const existing = state.records[key] || null;
+  const before = starsFor(existing);
   if(isBetterRecord(candidate, existing)){
     state.records[key] = candidate;
     await saveRecords(state.player, state.records);
     await updateLeaderboardEntry(state.player, totalStarsOf(state.records));
   }
+  return Math.max(0, starsFor(state.records[key]) - before);
 }
 
 // ---------- storage ----------
@@ -401,7 +404,7 @@ async function restoreOnline(localUser, data){
 }
 function onlineHost(localUser){
   return {
-    getLocalUser: () => localUser,
+    getLocalUser: () => (localUser && state.knownPlayers.includes(localUser)) ? localUser : '',
     metrics: [{ id: 'stars', label: "Total d'étoiles", format: v => '★ ' + v, value: async () => totalStarsOf(await loadRecords(localUser)) }],
     compile: compileOnline,
     restore: restoreOnline,
@@ -410,13 +413,13 @@ function onlineHost(localUser){
       else if(state.screen === 'profile') renderProfile();
       else if(state.screen === 'leaderboard') renderLeaderboard();
     },
-    buttonClass: 'btn-primary',
+    buttonClass: 'btn primary',
   };
 }
 function openOnlineScores(localUser){
   if(!window.ScoringUI) return;
   ScoringUI.configure(onlineHost(localUser));
-  localUser ? ScoringUI.open() : ScoringUI.openRestore();
+  onlineHost(localUser).getLocalUser() ? ScoringUI.open() : ScoringUI.openRestore();
 }
 
 // ---------- init ----------
@@ -439,33 +442,29 @@ document.addEventListener('keydown', e=>{
   advance();
 });
 
-// ================= SETUP SCREEN =================
+// ================= PLAYER SCREEN =================
 function renderPlayerSelect(){
   state.screen = 'player';
   markNav();
-  brandTag.textContent = '';
   footerNote.textContent = '';
 
   app.innerHTML = `
+    <h2>Qui joue ?</h2>
     <div class="field">
       <label for="nameInput">Nom du joueur</label>
-      <input type="text" id="nameInput" placeholder="Mon nom" autocomplete="off" value="${escapeHtml(state.player)}">
-      ${state.knownPlayers.length ? `<div class="players">${state.knownPlayers.map(p=>`<button type="button" data-name="${escapeHtml(p)}">${escapeHtml(p)}</button>`).join('')}</div>` : ''}
-      <div class="hint">Les scores de chaque joueur sont conservés séparément. La réinitialisation des statistiques se fait depuis le profil.</div>
+      <input type="text" id="nameInput" class="text-input" placeholder="Mon nom" autocomplete="off" value="${escapeHtml(state.player)}">
+      ${state.knownPlayers.length ? `<div class="players">${state.knownPlayers.map(p=>`<button type="button" class="btn player-btn" data-name="${escapeHtml(p)}">${escapeHtml(p)}</button>`).join('')}</div>` : ''}
     </div>
-
-    <div class="field">
-      <label>Catégorie</label>
-      <div class="cat-picker" id="catPicker">${CATEGORY_ORDER.map(c => {
-        const h = CATEGORIES[c].handicap;
-        return `<button type="button" class="cat-opt" data-c="${c}"><strong>${CATEGORIES[c].name}</strong><span>${h ? '−' + h + ' étoile, pas de risque ×10' : 'Sans handicap'}</span></button>`;
-      }).join('')}</div>
+    <div class="field"><label>Catégorie</label><div class="chips cat-picker" id="catPicker">${CATEGORY_ORDER.map(c => {
+      const h = CATEGORIES[c].handicap;
+      return `<button type="button" class="chip cat" data-c="${c}"><strong>${CATEGORIES[c].name}</strong><span>${h ? '−' + h + ' étoile' + (h > 1 ? 's' : '') : 'Sans handicap'}</span></button>`;
+    }).join('')}</div></div>
+    <div class="actions">
+      <button class="btn primary" id="continueBtn2" type="button">Continuer</button>
+      <button class="btn ghost" id="profileLink" type="button">Voir mon profil</button>
+      <button class="btn ghost" id="onlineLink" type="button">Scores en ligne</button>
+      <button class="btn ghost" id="leaderboardLink" type="button">Voir le classement</button>
     </div>
-
-    <button class="btn-primary" id="continueBtn2">Continuer</button>
-    <button class="btn-ghost" id="profileLink">Voir mon profil</button>
-    <button class="btn-ghost" id="leaderboardLink">Voir le classement</button>
-    <button class="btn-ghost" id="onlineLink">J'ai déjà un profil en ligne (restaurer)</button>
   `;
 
   const nameInput = document.getElementById('nameInput');
@@ -473,7 +472,7 @@ function renderPlayerSelect(){
   // sauvegarde sans catégorie), elle est toujours demandée.
   let manual = false;
   function showCategory(){
-    document.querySelectorAll('#catPicker .cat-opt').forEach(b=>{
+    document.querySelectorAll('#catPicker .chip').forEach(b=>{
       b.classList.toggle('on', +b.dataset.c === state.category);
     });
   }
@@ -484,10 +483,10 @@ function renderPlayerSelect(){
   }
   nameInput.addEventListener('input', e => {
     state.player = e.target.value;
-    nameInput.style.borderColor = '';
+    nameInput.classList.remove('invalid');
     syncCategory();
   });
-  document.querySelectorAll('#catPicker .cat-opt').forEach(b=>{
+  document.querySelectorAll('#catPicker .chip').forEach(b=>{
     b.addEventListener('click', ()=>{
       state.category = +b.dataset.c;
       manual = true;
@@ -497,16 +496,17 @@ function renderPlayerSelect(){
   });
   syncCategory();
 
-  async function proceed(){
+  // Vérifie le nom et la catégorie, inscrit le joueur et charge ses records.
+  async function accept(){
     const name = state.player.trim();
     if(!name){
       nameInput.focus();
-      nameInput.style.borderColor = 'var(--bad)';
-      return;
+      nameInput.classList.add('invalid');
+      return false;
     }
     if(!state.category){
       document.getElementById('catPicker').classList.add('invalid');
-      return;
+      return false;
     }
     state.player = name;
     saveCategory(name, state.category);
@@ -515,8 +515,9 @@ function renderPlayerSelect(){
       await saveKnownPlayers(state.knownPlayers);
     }
     state.records = await loadRecords(name);
-    renderGameSetup();
+    return true;
   }
+  async function proceed(){ if(await accept()) renderGameSetup(); }
 
   document.querySelectorAll('.players button').forEach(b=>{
     b.addEventListener('click', ()=>{
@@ -528,118 +529,126 @@ function renderPlayerSelect(){
   });
   nameInput.addEventListener('keydown', e=>{ if(e.key === 'Enter') proceed(); });
   document.getElementById('continueBtn2').addEventListener('click', proceed);
-  document.getElementById('profileLink').addEventListener('click', async ()=>{
-    const name = state.player.trim();
-    if(!name){
-      nameInput.focus();
-      nameInput.style.borderColor = 'var(--bad)';
-      return;
-    }
-    if(!state.category){
-      document.getElementById('catPicker').classList.add('invalid');
-      return;
-    }
-    state.player = name;
-    saveCategory(name, state.category);
-    if(!state.knownPlayers.includes(name)){
-      state.knownPlayers.push(name);
-      await saveKnownPlayers(state.knownPlayers);
-    }
-    state.records = await loadRecords(name);
-    renderProfile();
-  });
+  document.getElementById('profileLink').addEventListener('click', async ()=>{ if(await accept()) renderProfile(); });
   document.getElementById('leaderboardLink').addEventListener('click', renderLeaderboard);
-  document.getElementById('onlineLink').addEventListener('click', ()=> openOnlineScores(''));
+  document.getElementById('onlineLink').addEventListener('click', ()=> openOnlineScores(state.player.trim()));
+}
+
+// ================= SETUP SCREEN =================
+const TIER_SELS = TIER_ORDER.concat(['all']);
+function tiersOfSel(sel){ return sel === 'all' ? TIER_ORDER.slice() : [sel]; }
+function setSel(sel){ TIER_ORDER.forEach(t => { state.tiers[t] = (sel === 'all' || t === sel); }); }
+function currentSel(){ return TIER_ORDER.every(k => state.tiers[k]) ? 'all' : (TIER_ORDER.find(k => state.tiers[k]) || 'all'); }
+function shuffled(a){
+  const r = a.slice();
+  for(let i = r.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; }
+  return r;
+}
+function lineStars(sel, mode){ return starsFor(state.records[comboKey(tiersOfSel(sel), mode)]); }
+// Prochaines marches d'une version : chaque ligne ouverte qui n'a pas encore le maximum d'étoiles, avec une étoile de
+// plus que son meilleur résultat. Une couleur seule est toujours ouverte ; « Tous » s'ouvre quand les quatre ont une étoile.
+function nextSteps(mode){
+  const max = maxStars(handicap()), out = [];
+  const allOpen = TIER_ORDER.every(k => lineStars(k, mode) >= 1);
+  TIER_SELS.forEach(sel=>{
+    const stars = lineStars(sel, mode);
+    if((sel !== 'all' || allOpen) && stars < max) out.push({ sel, mode, stars: stars + 1 });
+  });
+  return out;
+}
+function suggestion(){
+  for(const mode of shuffled(['present','passe'])){
+    const steps = nextSteps(mode);
+    if(steps.length) return steps[Math.floor(Math.random() * steps.length)];
+  }
+  return null;
+}
+function applySuggestion(){
+  const s = suggestion();
+  if(!s){ state.pickSource = 'max'; refreshSetup(); return; }
+  state.pickSource = 'suggest';
+  setSel(s.sel);
+  state.mode = s.mode;
+  refreshSetup();
+  state.factor = factorForStars(s.stars + handicap());
+  refreshFactor();
+}
+function showSetupMode(m){
+  document.querySelectorAll('#modeSwitch button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  document.getElementById('autoPanel').hidden = (m !== 'auto');
+  document.getElementById('choosePanel').hidden = (m !== 'choose');
+  document.getElementById('suggestBtn').hidden = (m !== 'auto');
 }
 
 function renderGameSetup(){
   state.screen = 'setup';
   markNav();
-  brandTag.textContent = state.player;
   footerNote.textContent = '';
 
   const counts = tierCounts();
   const gl = computeGainLoss(state.factor);
 
   app.innerHTML = `
-    <button type="button" class="btn-back" id="backToPlayer">&larr; ${escapeHtml(state.player)} &middot; changer de joueur</button>
-
-    <div class="field">
-      <label>Verbes à réviser (une couleur, ou tous les niveaux)</label>
-      <div class="tiers" id="tierPicker">
-        ${TIER_ORDER.map(k => tierChipHtml(k, counts[k])).join('')}
-        ${tierChipHtml('all', VERBS.length)}
-      </div>
+    <div class="mode-switch" id="modeSwitch">
+      <button type="button" data-m="auto">Automatique</button>
+      <button type="button" data-m="choose">Choisir un exercice</button>
     </div>
 
-    <div class="field">
-      <label>Version</label>
-      <div class="segmented" id="modePicker">
-        <button type="button" data-mode="present" class="${state.mode==='present'?'active':''}">Présent</button>
-        <button type="button" data-mode="passe" class="${state.mode==='passe'?'active':''}">Passé</button>
-      </div>
-      <div class="hint" id="modeHint"></div>
-    </div>
+    <div class="next-box" id="autoPanel"><div class="next-label" id="pickLabel"></div><div class="next-pick" id="pickSummary"></div></div>
 
-    <div class="field">
-      <label>Facteur de risque</label>
+    <div id="choosePanel" hidden>
+      <h3>Niveaux de difficulté <span class="h-note">(un niveau, ou tous)</span></h3>
+      <div class="chips" id="tierPicker">
+        ${TIER_ORDER.map(k => `<button type="button" class="chip level lv-${TIER_LABELS[k].order}" data-t="${k}"><strong>${TIER_LABELS[k].name}</strong><span>${TIER_LABELS[k].lvl}</span><span class="count">${counts[k]} verbes</span></button>`).join('')}
+        <button type="button" class="chip level lv-all" data-t="all"><strong>Tous les niveaux</strong><span>de 1 à 4</span><span class="count">${VERBS.length} verbes</span></button>
+      </div>
+
+      <h3>Version</h3>
+      <div class="chips" id="modePicker">
+        <button type="button" class="chip kind" data-mode="present"><strong>Présent</strong><span>français → infinitif anglais (accepter → accept)</span></button>
+        <button type="button" class="chip kind" data-mode="passe"><strong>Passé</strong><span>français → passé anglais (accepter → accepted)</span></button>
+      </div>
+
+      <h3>Facteur de risque</h3>
       <div class="combo-status" id="comboStatus"></div>
-      <div class="star-picker" id="factorPicker">
+      <div class="stars-picker" id="factorPicker">
         ${STAR_FACTORS.filter(s => s.stars > handicap()).map(s => `
-          <button type="button" class="star-opt ${state.factor === s.factor ? 'active' : ''}" data-factor="${s.factor}">
-            <span class="star-opt-stars">${starGlyphs(s.stars - handicap(), maxStars(handicap()))}</span>
-            <span class="star-opt-val">×${s.factor}${s.multiplier > 1 ? ` <span class="star-opt-mult">·${s.multiplier}x mots</span>` : ''}</span>
+          <button type="button" class="star-opt" data-f="${s.factor}">
+            <span class="star-glyphs">${starGlyphs(s.stars - handicap(), maxStars(handicap()))}</span>
+            <span>×${s.factor}${s.multiplier > 1 ? ` · ${s.multiplier}× mots` : ''}</span>
           </button>
         `).join('')}
       </div>
-      <div class="risk-preview">
-        <span class="rp-gain">Bonne réponse&nbsp;<b id="gainPreview">+${gl.gain}</b></span>
-        <span class="rp-loss">Mauvaise réponse&nbsp;<b id="lossPreview">−${gl.loss}</b></span>
-      </div>
-      <div class="hint">Chaque niveau d'étoiles correspond à un facteur fixe : plus il y a d'étoiles, plus les erreurs coûtent cher et plus les bonnes réponses rapportent peu &mdash; la victoire se mérite. À partir de 3★, tu as aussi plus de mots pour y arriver (×2, ×4, ×6). Le niveau est présélectionné selon ton meilleur résultat sur cette sélection, mais tu peux le changer.</div>
+      <div class="risk-preview"><span class="gain">Bonne réponse <b id="gainPreview">+${gl.gain}</b></span><span class="loss">Mauvaise réponse <b id="lossPreview">−${gl.loss}</b></span></div>
+      <p class="muted">Plus il y a d'étoiles, plus les erreurs coûtent cher et plus les bonnes réponses rapportent peu. À partir de 3 étoiles, la partie compte aussi plus de mots (×2, ×4, ×6).</p>
     </div>
 
-    <div class="hint" style="text-align:center;">Victoire à ${HARDCODED_WIN_THRESHOLD} pts · défaite à ${HARDCODED_LOSE_THRESHOLD} pts · ${HARDCODED_WORD_LIMIT} mots par partie.</div>
-
-    <button class="btn-primary" id="startBtn">Commencer</button>
+    <div class="actions">
+      <button class="btn primary big-btn" id="startBtn" type="button">Commencer</button>
+      <button class="btn ghost" id="suggestBtn" type="button" title="Tirer un autre exercice conseillé">🎲 Tirer un exo</button>
+    </div>
+    <p class="muted">Victoire à ${HARDCODED_WIN_THRESHOLD} points, défaite à ${HARDCODED_LOSE_THRESHOLD} points, ${HARDCODED_WORD_LIMIT} mots par partie.</p>
   `;
 
-  updateModeHint();
-  refreshComboStatus();
-
-  document.getElementById('backToPlayer').addEventListener('click', renderPlayerSelect);
-  document.querySelectorAll('#tierPicker .tier-chip').forEach(chip=>{
-    chip.addEventListener('click', ()=>{
-      const k = chip.dataset.tier;
-      TIER_ORDER.forEach(t => { state.tiers[t] = (k === 'all' || t === k); });
-      document.querySelectorAll('#tierPicker .tier-chip').forEach(c=>{
-        const on = c.dataset.tier === k;
-        c.classList.toggle('on', on);
-        c.classList.toggle('off', !on);
-      });
-      refreshComboStatus();
+  document.querySelectorAll('#modeSwitch button').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      showSetupMode(b.dataset.m);
+      if(b.dataset.m === 'auto') applySuggestion(); else { state.pickSource = 'custom'; refreshSetup(); }
     });
   });
-  document.querySelectorAll('#modePicker button').forEach(b=>{
-    b.addEventListener('click', ()=>{
-      state.mode = b.dataset.mode;
-      document.querySelectorAll('#modePicker button').forEach(x=>x.classList.remove('active'));
-      b.classList.add('active');
-      updateModeHint();
-      refreshComboStatus();
-    });
+  document.getElementById('suggestBtn').addEventListener('click', applySuggestion);
+  document.querySelectorAll('#tierPicker .chip').forEach(chip=>{
+    chip.addEventListener('click', ()=>{ state.pickSource = 'custom'; setSel(chip.dataset.t); refreshSetup(); });
+  });
+  document.querySelectorAll('#modePicker .chip').forEach(b=>{
+    b.addEventListener('click', ()=>{ state.pickSource = 'custom'; state.mode = b.dataset.mode; refreshSetup(); });
   });
   document.querySelectorAll('#factorPicker .star-opt').forEach(b=>{
-    b.addEventListener('click', ()=>{
-      state.factor = parseFloat(b.dataset.factor);
-      document.querySelectorAll('#factorPicker .star-opt').forEach(x=>x.classList.remove('active'));
-      b.classList.add('active');
-      const g = computeGainLoss(state.factor);
-      document.getElementById('gainPreview').textContent = '+' + g.gain;
-      document.getElementById('lossPreview').textContent = '−' + g.loss;
-    });
+    b.addEventListener('click', ()=>{ state.pickSource = 'custom'; state.factor = parseFloat(b.dataset.f); refreshFactor(); });
   });
   document.getElementById('startBtn').addEventListener('click', startGame);
+  showSetupMode('auto');
+  applySuggestion();
 }
 
 async function purgePlayerStats(name){
@@ -647,64 +656,48 @@ async function purgePlayerStats(name){
   if(state.player.trim() === name){ state.stats = {}; }
 }
 
-function tierChipHtml(key, count){
-  const allOn = TIER_ORDER.every(k => state.tiers[k]);
-  const on = key === 'all' ? allOn : (!allOn && state.tiers[key]);
-  const t = key === 'all' ? { name: 'Tous', lvl: 'Les quatre niveaux' } : TIER_LABELS[key];
-  return `<div class="tier-chip ${on?'on':'off'} t-${key}" data-tier="${key}">
-    <span class="dot t-${key}"></span>
-    <span class="txt"><span class="label">${t.name}</span><span class="lvl">${t.lvl}</span></span>
-    <span class="count">${count}</span>
-  </div>`;
-}
-
-function updateModeHint(){
-  const hint = document.getElementById('modeHint');
-  if(!hint) return;
-  hint.textContent = state.mode === 'present'
-    ? "On te montre le français, tu réponds à l'infinitif anglais (ex. « accepter » → accept)."
-    : "On te montre le français, tu réponds au passé anglais (ex. « accepter » → accepted).";
-}
-
-// Tiers currently checked on the setup screen (falls back to all four, same
-// as startGame, so the preview matches what will actually be played).
-function currentSetupTierKeys(){
-  const active = TIER_ORDER.filter(k => state.tiers[k]);
-  return active.length ? active : TIER_ORDER.slice();
-}
-
-// Looks up the player's best record for the currently selected tiers+mode,
-// shows it, and preselects the next star level up (or 1★ if none yet) —
-// the player can still pick a different level manually afterward.
-function refreshComboStatus(){
-  const statusEl = document.getElementById('comboStatus');
-  if(!statusEl) return;
-
+// Met à jour les choix, le meilleur niveau de la sélection et le facteur proposé (une étoile au-dessus du record).
+function refreshSetup(){
   const tierKeys = currentSetupTierKeys();
-  const key = comboKey(tierKeys, state.mode);
-  const record = state.records[key] || null;
+  const sel = currentSel();
+  document.querySelectorAll('#tierPicker .chip').forEach(c => c.classList.toggle('on', c.dataset.t === sel));
+  document.querySelectorAll('#modePicker .chip').forEach(c => c.classList.toggle('on', c.dataset.mode === state.mode));
+
+  const record = state.records[comboKey(tierKeys, state.mode)] || null;
   const stars = starsFor(record);
   const base = baseStarsFor(record);
   const maxS = maxStars(handicap());
+  const cubes = `<span class="combo">${comboCubesHtml(tierKeys)}</span> `;
+  const statusEl = document.getElementById('comboStatus');
+  if(!record) statusEl.innerHTML = `${cubes}Aucune partie jouée avec cette sélection.`;
+  else if(record.victory) statusEl.innerHTML = `${cubes}Meilleur niveau : <span class="star-glyphs">${starGlyphs(stars, maxS)}</span> <span class="muted">(×${record.factor})</span>`;
+  else statusEl.innerHTML = `${cubes}Pas encore de victoire, meilleur score : <b>${record.points} pts</b>`;
 
-  if(!record){
-    statusEl.innerHTML = `<span class="cs-cubes">${comboCubesHtml(tierKeys)}</span> Aucune partie jouée avec cette sélection.`;
-  } else if(record.victory){
-    statusEl.innerHTML = `<span class="cs-cubes">${comboCubesHtml(tierKeys)}</span> Meilleur niveau : ${starGlyphs(stars, maxS)} <span class="cs-dim">(×${record.factor})</span>`;
-  } else {
-    statusEl.innerHTML = `<span class="cs-cubes">${comboCubesHtml(tierKeys)}</span> Pas encore de victoire &mdash; meilleur score : <b>${record.points} pts</b>`;
-  }
-
-  const nextBase = clamp(base ? base + 1 : 1, handicap() + 1, 5);
-  state.factor = factorForStars(nextBase);
+  state.factor = factorForStars(clamp(base ? base + 1 : 1, handicap() + 1, 5));
+  refreshFactor();
+}
+function refreshFactor(){
   document.querySelectorAll('#factorPicker .star-opt').forEach(b=>{
-    b.classList.toggle('active', parseFloat(b.dataset.factor) === state.factor);
+    b.classList.toggle('on', parseFloat(b.dataset.f) === state.factor);
   });
   const g = computeGainLoss(state.factor);
-  const gainEl = document.getElementById('gainPreview');
-  const lossEl = document.getElementById('lossPreview');
-  if(gainEl) gainEl.textContent = '+' + g.gain;
-  if(lossEl) lossEl.textContent = '−' + g.loss;
+  document.getElementById('gainPreview').textContent = '+' + g.gain;
+  document.getElementById('lossPreview').textContent = '−' + g.loss;
+  refreshSummary();
+}
+function refreshSummary(){
+  const tierKeys = currentSetupTierKeys();
+  document.getElementById('pickLabel').textContent = state.pickSource === 'custom' ? 'Ta sélection' : '🎲 Exercice conseillé';
+  const opt = STAR_FACTORS.find(x => x.factor === state.factor);
+  document.getElementById('pickSummary').innerHTML = `<span class="combo">${comboCubesHtml(tierKeys)}</span> <span class="mode-tag">${state.mode === 'present' ? 'Présent' : 'Passé'}</span> ` +
+    `<span class="star-glyphs has">${starGlyphs(opt.stars - handicap(), maxStars(handicap()))}</span> <span class="muted">(×${state.factor})</span>` +
+    (state.pickSource === 'max' ? `<div class="muted">Toutes les lignes ont le maximum d'étoiles. Bravo ! Choisis librement un exercice.</div>` : '');
+}
+
+// Couleurs sélectionnées sur l'écran des réglages (les quatre par défaut).
+function currentSetupTierKeys(){
+  const active = TIER_ORDER.filter(k => state.tiers[k]);
+  return active.length ? active : TIER_ORDER.slice();
 }
 
 function escapeHtml(s){
@@ -1044,12 +1037,8 @@ function letterSpansHtml(ops){
 function renderQuiz(){
   state.screen = 'quiz';
   markNav();
-  brandTag.textContent = state.player;
   const verb = state.current;
-  const wordProgress = state.effectiveWordLimit > 0
-    ? `${state.session.wordsPlayed}/${state.effectiveWordLimit} mots`
-    : `${state.session.wordsPlayed} mots (illimité)`;
-  footerNote.textContent = `${wordProgress} · Fiche piochée dans ${state.pool.length} verbe${state.pool.length>1?'s':''} sélectionné${state.pool.length>1?'s':''} · facteur ×${state.factor.toFixed(1)}`;
+  footerNote.textContent = '';
 
   const answers = expectedAnswers(verb);
   const expectedDisplay = answers.join(' ou ');
@@ -1058,14 +1047,17 @@ function renderQuiz(){
   const ptsClass = state.points >= 0 ? 'pos' : 'neg';
   const isRetry = state.attemptStage === 'retry';
 
+  const level = TIER_LABELS[verb.color].order;
+  const next = `<div class="actions"><button class="btn primary" id="nextBtn" type="button">${state.pendingEnd ? (state.pendingEnd === 'victory' ? 'Voir la victoire' : 'Voir le résultat') : 'Continuer'}</button></div>`;
+
   let feedbackHtml = '';
   if(state.revealed){
     if(state.retryOutcome === 'neutral'){
-      feedbackHtml = `<div class="feedback show neutral"><span>≈ Bonne réponse à la 2ᵉ tentative — ça ne compte ni pour, ni contre toi.</span><span class="pts">+0</span></div>`;
+      feedbackHtml = `<div class="feedback fb-neutral"><div class="fb-title"><span>≈ Bonne réponse à la 2ᵉ tentative : ça ne compte ni pour, ni contre toi.</span><span class="fb-pts">±0</span></div>${next}</div>`;
     } else if(state.lastCorrect){
-      feedbackHtml = `<div class="feedback show good"><span>✓ Bien joué.</span><span class="pts">+${state.lastDelta}</span></div>`;
+      feedbackHtml = `<div class="feedback fb-ok"><div class="fb-title"><span>✓ Bien joué.</span><span class="fb-pts">+${state.lastDelta}</span></div>${next}</div>`;
     } else {
-      feedbackHtml = `<div class="feedback show bad"><span>✗ Réponse : <b>${escapeHtml(expectedDisplay)}</b></span><span class="pts">${state.lastDelta}</span></div>`;
+      feedbackHtml = `<div class="feedback fb-ko"><div class="fb-title"><span>✗ Réponse : <b>${escapeHtml(expectedDisplay)}</b></span><span class="fb-pts">${String(state.lastDelta).replace('-', '−')}</span></div>${next}</div>`;
     }
   }
 
@@ -1079,40 +1071,33 @@ function renderQuiz(){
       </div>`;
   }
 
+  const remaining = Math.max(0, state.effectiveWordLimit - state.session.wordsPlayed);
   app.innerHTML = `
-    <div class="quiz-top">
-      <div class="points-block">
-        <div class="points-num ${ptsClass}">${state.points > 0 ? '+' : ''}${state.points}</div>
-        <div class="points-sub">points</div>
+    <div class="qcard lv-border-${level}">
+      <div class="qtags"><span class="mode-tag">${modeLabel}</span><span class="lvl-cube lv-${level}">${level}</span></div>
+      <div class="muted">Traduis en anglais</div>
+      <div class="question">${escapeHtml(verb.fr)}</div>
+      ${!state.revealed ? `
+      <div class="answer-row">
+        <input type="text" id="answerInput" class="text-input answer-input lv-${level}" placeholder="ta réponse…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="en">
       </div>
-      <div class="quiz-top-right">
-        <div class="mode-badge">${modeLabel}</div>
-        <button type="button" class="btn-end" id="stopBtn">Terminer</button>
+      <div class="enter-hint">Appuie sur <kbd>Entrée</kbd> pour ${isRetry ? 'réessayer' : 'valider'}</div>` : ''}
+      ${nearMissHtml}
+      ${feedbackHtml}
+    </div>
+
+    <div class="quiz-score">
+      <div class="quiz-top">
+        <div><div class="points ${ptsClass}">${state.points > 0 ? '+' : ''}${String(state.points).replace('-', '−')}</div><div class="muted">points</div></div>
+        <button type="button" class="btn ghost" id="stopBtn">Terminer</button>
       </div>
+      <div class="gauge"><div class="gauge-marker" style="left:${p}%;"></div></div>
+      <div class="gauge-labels"><span>Défaite ${state.loseThreshold}</span><span>Victoire ${state.winThreshold}</span></div>
+      <div class="draw-hint muted">${drawHintLabel()} · ${remaining} mot${remaining > 1 ? 's' : ''} restant${remaining > 1 ? 's' : ''}</div>
     </div>
-
-    <div class="gauge"><div class="gauge-marker" style="left:${p}%;"></div></div>
-    <div class="gauge-labels"><span>Défaite ${state.loseThreshold}</span><span>Victoire ${state.winThreshold}</span></div>
-
-    <div class="draw-hint">${drawHintLabel()}${state.effectiveWordLimit > 0 ? ` · ${Math.max(0, state.effectiveWordLimit - state.session.wordsPlayed)} mot${Math.max(0, state.effectiveWordLimit - state.session.wordsPlayed) > 1 ? 's' : ''} restant${Math.max(0, state.effectiveWordLimit - state.session.wordsPlayed) > 1 ? 's' : ''}` : ''}</div>
-
-    <div class="prompt-wrap">
-      <div class="prompt-eyebrow">Traduis en anglais</div>
-      <div class="prompt-word">${escapeHtml(verb.fr)}</div>
-    </div>
-
-    ${!state.revealed ? `
-    <div class="answer-row">
-      <input type="text" id="answerInput" class="answer-input-tinted t-${verb.color}" placeholder="ta réponse…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="en">
-    </div>
-    <div class="enter-hint">Appuie sur <kbd>Entrée</kbd> pour ${isRetry ? 'réessayer' : 'valider'}</div>
-    ` : ''}
-
-    ${nearMissHtml}
-    ${feedbackHtml}
-
-    ${state.revealed ? `<div class="enter-hint">Appuie sur <kbd>Entrée</kbd> pour ${state.pendingEnd ? (state.pendingEnd === 'victory' ? 'voir la victoire' : 'voir le résultat') : 'continuer'}</div>` : ''}
   `;
+
+  if(document.getElementById('nextBtn')) document.getElementById('nextBtn').addEventListener('click', advance);
 
   const input = document.getElementById('answerInput');
   if(input){
@@ -1133,10 +1118,9 @@ function renderQuiz(){
 }
 
 // ================= RESULTS SCREEN =================
-function renderResults(mode){
+async function renderResults(mode){
   state.screen = 'result';
   markNav();
-  brandTag.textContent = state.player;
   footerNote.textContent = '';
 
   const total = state.session.correct + state.session.wrong;
@@ -1154,30 +1138,33 @@ function renderResults(mode){
     .slice(0,5);
 
   let statusHtml, bigHtml, starNote = '';
+  const pts = String(state.points).replace('-', '−');
   if(mode === 'victory'){
     statusHtml = `<div class="status win">Partie gagnée</div>`;
-    bigHtml = `<div class="big win">${state.points} pts</div>`;
+    bigHtml = `<div class="big win">${pts} pts</div>`;
     if(state.points < MIN_VICTORY_POINTS_FOR_STARS){
-      starNote = `<div class="hint" style="text-align:center;margin-top:-8px;margin-bottom:14px;">Il faut au moins ${MIN_VICTORY_POINTS_FOR_STARS} points pour qu'une victoire valide des étoiles.</div>`;
+      starNote = `<p class="muted">Il faut au moins ${MIN_VICTORY_POINTS_FOR_STARS} points pour qu'une victoire valide des étoiles.</p>`;
     }
   } else if(mode === 'defeat'){
     statusHtml = `<div class="status lose">Partie perdue</div>`;
-    bigHtml = `<div class="big lose">${state.points} pts</div>`;
+    bigHtml = `<div class="big lose">${pts} pts</div>`;
   } else if(mode === 'limit'){
     statusHtml = `<div class="status stop">Limite de mots atteinte</div>`;
-    bigHtml = `<div class="big">${state.points} pts</div>`;
+    bigHtml = `<div class="big">${pts} pts</div>`;
   } else {
     statusHtml = `<div class="status stop">Partie interrompue</div>`;
-    bigHtml = `<div class="big">${state.points} pts</div>`;
+    bigHtml = `<div class="big">${pts} pts</div>`;
   }
 
-  maybeSaveRecord(mode); // fire and forget — doesn't block showing the screen
+  const newStars = await maybeSaveRecord(mode);
+  const rec = state.records[comboKey(state.activeTierKeys, state.mode)];
 
   app.innerHTML = `
     <div class="result-hero">
       ${statusHtml}
       ${bigHtml}
-      <div class="sub">${pct}% de réussite · ${state.session.correct} bonne${state.session.correct>1?'s':''} sur ${total || 0} · ${state.session.wordsPlayed || 0} mot${(state.session.wordsPlayed||0)>1?'s':''} testé${(state.session.wordsPlayed||0)>1?'s':''}</div>
+      <div class="muted">${pct} % de réussite · ${state.session.correct} bonne${state.session.correct>1?'s':''} réponse${state.session.correct>1?'s':''} sur ${total || 0}</div>
+      ${newStars > 0 ? `<div class="new-stars">+${newStars} ★ — ${starGlyphs(starsFor(rec), maxStars(handicap()))}</div>` : ''}
     </div>
     ${starNote}
 
@@ -1186,42 +1173,32 @@ function renderResults(mode){
         const t = byTier[k];
         const tot = t.c + t.w;
         const p = tot ? Math.round(100*t.c/tot) : 0;
+        const l = TIER_LABELS[k].order;
         return `<div class="bd-row">
-          <span class="dot t-${k}"></span>
-          <span class="name">${TIER_LABELS[k].name}</span>
-          <span class="bd-track"><span class="bd-fill" style="width:${p}%; background:var(--tier-${k==='pink'?'violet':k});"></span></span>
-          <span class="bd-num">${tot ? p + '%' : '—'}</span>
+          <span class="lvl-cube lv-${l}">${l}</span>
+          <span class="bd-name">${TIER_LABELS[k].name}</span>
+          <span class="bd-track"><span class="bd-fill lv-bg-${l}" style="width:${p}%;"></span></span>
+          <span class="bd-num">${tot ? p + ' %' : '—'}</span>
         </div>`;
       }).join('')}
     </div>
 
     ${worst.length ? `
-    <div class="worst">
-      <h3>À revoir en priorité</h3>
-      ${worst.map(([en,s])=>`
-        <div class="worst-item">
-          <span>${escapeHtml(en)} <span class="fr">— ${escapeHtml(s.fr)}</span></span>
-          <span class="fails">${s.wrong} raté${s.wrong>1?'s':''}</span>
-        </div>
-      `).join('')}
-    </div>` : ''}
+    <h3>À revoir en priorité</h3>
+    <ul class="worst">
+      ${worst.map(([en,s])=>`<li>${escapeHtml(en)} <span class="muted">${escapeHtml(s.fr)} · ${s.wrong} raté${s.wrong>1?'s':''}</span></li>`).join('')}
+    </ul>` : ''}
 
-    <button class="btn-primary" id="continueBtn">${mode === 'stopped' ? "Reprendre où j'en étais" : 'Rejouer une partie'}</button>
-    <button class="btn-ghost" id="profileBtn">Voir mon profil</button>
-    <button class="btn-ghost" id="restartBtn">Changer de joueur / réglages</button>
+    <div class="actions">
+      ${mode === 'stopped' ? `<button class="btn primary" id="continueBtn" type="button">Reprendre où j'en étais</button>` : ''}
+      <button class="btn ${mode === 'stopped' ? 'ghost' : 'primary'}" id="restartBtn" type="button">Nouvelle partie</button>
+    </div>
   `;
 
-  document.getElementById('continueBtn').addEventListener('click', ()=>{
-    if(mode !== 'stopped'){
-      state.points = 0;
-      state.pendingEnd = null;
-      state.session = { correct:0, wrong:0, seen:{}, wordsPlayed:0 };
-      state.tierCycleIndex = 0;
-    }
+  if(document.getElementById('continueBtn')) document.getElementById('continueBtn').addEventListener('click', ()=>{
     nextQuestion();
     renderQuiz();
   });
-  document.getElementById('profileBtn').addEventListener('click', renderProfile);
   document.getElementById('restartBtn').addEventListener('click', renderGameSetup);
 }
 
@@ -1236,13 +1213,12 @@ function starGlyphs(n, max){
 // Partie « Groupes » du profil : groupes rejoints, adhésion à un groupe et partage des scores
 // (le panneau commun fait le travail ; il se rouvre sur le profil en ligne du joueur).
 function groupsBlockHtml(){
-  return window.ScoringUI ? ScoringUI.groupsBlockHtml(state.player, { primaryClass: 'btn-primary', ghostClass: 'btn-ghost' }) : '';
+  return window.ScoringUI ? ScoringUI.groupsBlockHtml(state.player, { primaryClass: 'btn primary', ghostClass: 'btn ghost' }) : '';
 }
 
 function renderProfile(){
   state.screen = 'profile';
   markNav();
-  brandTag.textContent = state.player;
   footerNote.textContent = '';
 
   const entries = Object.entries(state.records)
@@ -1255,47 +1231,46 @@ function renderProfile(){
   const totalStars = entries.reduce((sum, e) => sum + e.stars, 0);
 
   app.innerHTML = `
-    <div class="result-hero" style="padding-bottom:8px;">
+    <div class="result-hero">
       <div class="status stop">Profil</div>
-      <div class="big" style="font-size:28px;">${escapeHtml(state.player)}</div>
-      <div class="sub">${CATEGORIES[state.category] ? CATEGORIES[state.category].name : ''}</div>
-      <div class="total-stars">★ ${totalStars} <span class="total-stars-label">étoile${totalStars>1?'s':''} au total</span></div>
-      <div class="sub">${entries.length} combinaison${entries.length>1?'s':''} jouée${entries.length>1?'s':''}</div>
+      <div class="big">${escapeHtml(state.player)}</div>
+      <div class="muted">${CATEGORIES[state.category] ? CATEGORIES[state.category].name : ''}</div>
+      <div class="total-stars">★ ${totalStars} <span class="muted">étoile${totalStars>1?'s':''} au total</span></div>
+      <div class="muted">${entries.length} ligne${entries.length>1?'s':''} de score jouée${entries.length>1?'s':''} sur 10</div>
     </div>
 
     ${entries.length ? `
-    <div class="profile-list" id="profileList">
+    <div class="profile-list">
       ${entries.map(({key, r, stars})=>`
-        <div class="profile-row" data-key="${escapeHtml(key)}">
-          <div class="profile-row-main">
-            <div class="profile-combo">${comboCubesHtml(r.tierKeys)} <span class="combo-mode-label">${r.mode === 'present' ? 'Présent' : 'Passé'}</span></div>
-            <div class="profile-meta">facteur ×${r.factor.toFixed(1)}${r.victory ? ' · victoire' : ` · ${r.points} pts`}</div>
+        <div class="profile-row">
+          <div>
+            <div class="combo">${comboCubesHtml(r.tierKeys)} <span class="mode-tag">${r.mode === 'present' ? 'Présent' : 'Passé'}</span></div>
+            <div class="muted">facteur ×${r.factor}${r.victory ? ' · victoire' : ` · ${r.points} pts`}</div>
           </div>
-          <div class="profile-stars ${stars>0?'has-stars':''}">${starGlyphs(stars, maxStars(r.handicap))}</div>
-          ${stars === 0 ? `<button type="button" class="btn-trash" data-del="${escapeHtml(key)}" title="Supprimer cette ligne">🗑</button>` : ''}
+          <div class="star-glyphs${stars ? ' has' : ''}">${starGlyphs(stars, maxStars(r.handicap))}</div>
+          ${stars === 0 ? `<button type="button" class="btn ghost trash" data-del="${escapeHtml(key)}" title="Supprimer cette ligne">Supprimer</button>` : '<span></span>'}
         </div>
       `).join('')}
-    </div>` : `
-    <div class="hint" style="text-align:center;padding:20px 0;">Aucune partie terminée pour l'instant. Joue une partie pour commencer à remplir ton profil !</div>
-    `}
+    </div>` : `<p class="muted">Aucune partie terminée pour l'instant. Joue une partie pour remplir ton profil !</p>`}
 
     <div class="reset-block">
-      <div class="hint" style="margin-top:0;">Réinitialise les statistiques de réussite/échec par mot (les tirages redeviennent neutres) — n'affecte pas tes étoiles ni tes records.</div>
-      <button type="button" class="btn-purge" id="purgeBtn">Réinitialiser mes statistiques de mots</button>
+      <button type="button" class="btn ghost" id="purgeBtn">Réinitialiser mes statistiques de mots</button>
       <div id="purgeZone"></div>
     </div>
 
     ${groupsBlockHtml()}
 
-    <button class="btn-ghost" id="leaderboardBtn">Voir le classement</button>
-    <button class="btn-ghost" id="backBtn">Retour</button>
+    <div class="actions">
+      <button class="btn primary" id="playBtn" type="button">Jouer</button>
+      <button class="btn ghost" id="playerBtn" type="button">Changer de joueur</button>
+    </div>
   `;
 
-  document.querySelectorAll('.btn-trash').forEach(btn=>{
+  document.querySelectorAll('.trash').forEach(btn=>{
     btn.addEventListener('click', async ()=>{
-      const key = btn.dataset.del;
-      delete state.records[key];
+      delete state.records[btn.dataset.del];
       await saveRecords(state.player, state.records);
+      await updateLeaderboardEntry(state.player, totalStarsOf(state.records));
       renderProfile();
     });
   });
@@ -1306,26 +1281,25 @@ function renderProfile(){
     zone.innerHTML = `
       <div class="purge-confirm">
         <span>Effacer les statistiques de mots de « ${escapeHtml(name)} » ?</span>
-        <button type="button" id="purgeYes">Oui, effacer</button>
-        <button type="button" class="cancel" id="purgeNo">Annuler</button>
+        <button type="button" class="btn danger" id="purgeYes">Oui, effacer</button>
+        <button type="button" class="btn ghost" id="purgeNo">Annuler</button>
       </div>`;
     document.getElementById('purgeYes').addEventListener('click', async ()=>{
       await purgePlayerStats(name);
-      zone.innerHTML = `<div class="hint" style="color:var(--good);margin-top:10px;">Statistiques de mots de « ${escapeHtml(name)} » réinitialisées. Étoiles et records conservés.</div>`;
+      zone.innerHTML = `<p class="ok-msg">Statistiques réinitialisées. Étoiles et records conservés.</p>`;
     });
     document.getElementById('purgeNo').addEventListener('click', ()=>{ zone.innerHTML = ''; });
   });
 
-  document.getElementById('leaderboardBtn').addEventListener('click', renderLeaderboard);
   document.querySelectorAll('[data-sc-open]').forEach(b=> b.addEventListener('click', ()=> openOnlineScores(state.player)));
-  document.getElementById('backBtn').addEventListener('click', renderGameSetup);
+  document.getElementById('playBtn').addEventListener('click', renderGameSetup);
+  document.getElementById('playerBtn').addEventListener('click', renderPlayerSelect);
 }
 
 // ================= RULES SCREEN =================
 function renderRules(){
   state.screen = 'rules';
   markNav();
-  brandTag.textContent = '';
   footerNote.textContent = '';
   app.innerHTML = `
     <h2>Règles du jeu</h2>
@@ -1337,6 +1311,7 @@ function renderRules(){
     </ul>
     <h3>Les niveaux</h3>
     <ul>
+      <li>Sur l'écran « Jouer », « Automatique » te propose l'exercice suivant (le bouton 🎲 en tire un autre) ; « Choisir un exercice » te laisse régler les niveaux, la version et le risque.</li>
       <li>Les verbes sont classés en quatre couleurs, du plus facile (vert) au plus difficile (rouge).</li>
       <li>Tu joues <b>une seule couleur</b>, ou <b>tous</b> les niveaux : pas d'autre combinaison.</li>
       <li>Avec les deux versions (présent, passé), cela fait 10 lignes de score : 5 sélections de niveaux, 2 versions.</li>
@@ -1365,11 +1340,10 @@ function renderRules(){
 async function renderLeaderboard(){
   state.screen = 'leaderboard';
   markNav();
-  brandTag.textContent = '';
   footerNote.textContent = '';
 
   app.innerHTML = `<h2>Classement</h2><div id="rankingBox"><div class="loading">Chargement du classement…</div></div>
-    <button class="btn-ghost" id="backBtn2">Retour</button>`;
+    <div class="actions"><button class="btn ghost" id="backBtn2" type="button">Retour</button></div>`;
   document.getElementById('backBtn2').addEventListener('click', ()=>{
     state.player.trim() ? renderProfile() : renderPlayerSelect();
   });
