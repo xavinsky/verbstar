@@ -1319,11 +1319,7 @@ async function renderLeaderboard(){
   markNav();
   footerNote.textContent = '';
 
-  app.innerHTML = `<h2>Classement</h2><div id="rankingBox"><div class="loading">Chargement du classement…</div></div>
-    <div class="actions"><button class="btn ghost" id="backBtn2" type="button">Retour</button></div>`;
-  document.getElementById('backBtn2').addEventListener('click', ()=>{
-    renderProfile();
-  });
+  app.innerHTML = `<h2>Classement</h2><div id="rankingBox"><div class="loading">Chargement du classement…</div></div>`;
 
   const entries = await loadLeaderboard();
   const rows = entries.map(e => ({
