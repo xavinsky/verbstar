@@ -457,10 +457,7 @@ function onlineHost(localUser){
     metrics: [{ id: 'stars:' + currentMonth(), label: "Total d'étoiles de " + monthLabel(currentMonth()), format: v => '★ ' + v, value: async () => totalStarsOf(await loadRecords(localUser)) }],
     compile: compileOnline,
     restore: restoreOnline,
-    onClose: ()=>{
-      if(state.screen === 'profile') renderProfile();
-      else if(state.screen === 'leaderboard') renderLeaderboard();
-    },
+    onRestored: ()=>{ renderProfile(); },
     buttonClass: 'btn primary',
   };
 }
@@ -476,14 +473,8 @@ function configurePlayerUI(){
   PlayerUI.configure({
     games: ['orthostar', 'verbstar'], primaryClass: 'btn primary', ghostClass: 'btn ghost', inputClass: 'text-input',
     onSelect: adoptPlayer,
-    onEdit: ()=> openOnlineScores(state.player.trim()),
     onChange: ()=>{ if(state.screen !== 'quiz') renderGameSetup(); },
   });
-}
-function openOnlineScores(localUser){
-  if(!window.ScoringUI) return;
-  ScoringUI.configure(onlineHost(localUser));
-  onlineHost(localUser).getLocalUser() ? ScoringUI.open() : ScoringUI.openRestore();
 }
 
 // ---------- init ----------
@@ -1199,9 +1190,6 @@ function starGlyphs(n, max){
 
 // Partie « Groupes » du profil : groupes rejoints, adhésion à un groupe et partage des scores
 // (le panneau commun fait le travail ; il se rouvre sur le profil en ligne du joueur).
-function groupsBlockHtml(){
-  return window.ScoringUI ? ScoringUI.groupsBlockHtml(state.player, { primaryClass: 'btn primary', ghostClass: 'btn ghost' }) : '';
-}
 
 async function renderProfile(){
   state.screen = 'profile';
@@ -1225,7 +1213,7 @@ async function renderProfile(){
   const totalStars = entries.reduce((sum, e) => sum + e.stars, 0);
 
   document.getElementById('profileRest').innerHTML = `
-    ${window.ScoringUI ? '<h2>Mes groupes</h2>' + groupsBlockHtml() : ''}
+    <div id="onlineMount"></div>
     <div class="result-hero">
       <div class="status stop">Scores</div>
       <div class="muted">${CATEGORIES[state.category] ? CATEGORIES[state.category].name : ''}</div>
@@ -1283,7 +1271,7 @@ async function renderProfile(){
     document.getElementById('purgeNo').addEventListener('click', ()=>{ zone.innerHTML = ''; });
   });
 
-  document.querySelectorAll('[data-sc-open]').forEach(b=> b.addEventListener('click', ()=> openOnlineScores(state.player)));
+  if(window.PlayerUI) PlayerUI.renderOnline(document.getElementById('onlineMount'), onlineHost(state.player.trim()));
   document.getElementById('playBtn').addEventListener('click', renderGameSetup);
 }
 
