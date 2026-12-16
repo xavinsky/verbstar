@@ -130,19 +130,23 @@ function tierCounts(){
 function clamp(v,min,max){ return Math.max(min, Math.min(max, v)); }
 
 // ---------- mois et révisions ----------
-// Les classements en ligne sont mensuels. Les étoiles d'une ligne de score durent tant que les verbes de ses
-// couleurs ne sont pas modifiés : une sélection de plusieurs couleurs dépend de chacune d'elles.
-const RELEASE_MONTH = '2026-12'; // mois de la première publication
-// Couleurs modifiées depuis la publication, par clé de couleur (ex. 'blue') : mois (AAAA-MM) de la modification.
-// Les lignes de score obtenues avant ce mois sont remises à zéro.
+// Les classements en ligne sont mensuels. Une grosse version paraît chaque mois ; entre deux, seuls des correctifs
+// paraissent et ils ne touchent pas aux étoiles. Les étoiles d'une ligne de score durent donc tant que la version
+// mensuelle ne modifie pas les verbes de ses couleurs : une sélection de plusieurs couleurs dépend de chacune d'elles.
+// Mois de la première publication : base des lignes sans révision. Ne jamais le changer (toutes les étoiles
+// repartiraient de zéro).
+const FIRST_RELEASE_MONTH = '2026-12';
+// Couleurs modifiées par une version mensuelle, par clé de couleur (ex. 'blue') : mois (AAAA-MM) de cette version.
+// Les lignes de score obtenues avant ce mois sont remises à zéro. Ne se modifie que pour la version mensuelle,
+// jamais pour un correctif.
 const REVISIONS = {};
 function currentMonth(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
 function monthLabel(m){ const [y, mo] = m.split('-').map(Number); return new Date(y, mo - 1, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }); }
 // Révision d'une sélection : la plus récente de ses couleurs (les mois AAAA-MM se comparent comme du texte).
 function comboRevision(tierKeys){
-  return tierKeys.reduce((rev, k) => ((REVISIONS[k] || RELEASE_MONTH) > rev ? REVISIONS[k] : rev), RELEASE_MONTH);
+  return tierKeys.reduce((rev, k) => ((REVISIONS[k] || FIRST_RELEASE_MONTH) > rev ? REVISIONS[k] : rev), FIRST_RELEASE_MONTH);
 }
-function recordIsCurrent(r){ return (r.rev || RELEASE_MONTH) === comboRevision(r.tierKeys || []); }
+function recordIsCurrent(r){ return (r.rev || FIRST_RELEASE_MONTH) === comboRevision(r.tierKeys || []); }
 
 // A "combo" is a tier selection + mode, e.g. green+blue verbs, present tense.
 // Records are tracked per combo; the factor used is part of the record itself,
@@ -407,7 +411,7 @@ async function compileOnline(){
   const entries = {};
   for(const [key, r] of Object.entries(records)){
     const n = starsFor(r);
-    if(n > 0) entries[key + '@' + (r.rev || RELEASE_MONTH)] = n;
+    if(n > 0) entries[key + '@' + (r.rev || FIRST_RELEASE_MONTH)] = n;
   }
   const category = loadCategory(state.player);
   if(category) entries.category = category;
@@ -425,7 +429,7 @@ async function restoreOnline(localUser, data){
   for(const [entry, n] of Object.entries(saved)){
     if(entry === 'category') continue;
     const [key, savedRev] = entry.split('@');
-    const rev = savedRev || RELEASE_MONTH;
+    const rev = savedRev || FIRST_RELEASE_MONTH;
     const [tiers, mode] = key.split('|');
     const tierKeys = tiers.split('+').filter(k => TIER_LABELS[k]);
     if(!validTierKeys(tierKeys) || (mode !== 'present' && mode !== 'passe')) continue;
@@ -1372,7 +1376,7 @@ function renderRules(){
       <li>Une victoire (au moins ${MIN_VICTORY_POINTS_FOR_STARS} points) te donne les étoiles du niveau de risque choisi. On garde ton meilleur résultat par ligne de score.</li>
       <li>Le total des étoiles de toutes tes lignes forme ton score.</li>
       <li>Les classements en ligne sont mensuels : chaque mois a son classement des étoiles.</li>
-      <li>Tes étoiles restent d'un mois à l'autre, sauf si les verbes d'une couleur ont été modifiés : la ligne de score qui contient cette couleur (la couleur seule, ou la sélection de tous les niveaux) repart de zéro. Le profil indique les lignes remises à zéro.</li>
+      <li>Une nouvelle version paraît chaque mois. Tes étoiles restent d'un mois à l'autre, sauf si cette version a modifié les verbes d'une couleur : la ligne de score qui contient cette couleur (la couleur seule, ou la sélection de tous les niveaux) repart de zéro. Le profil indique les lignes remises à zéro.</li>
     </ul>
     <h3>Les catégories</h3>
     <ul>
