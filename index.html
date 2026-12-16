@@ -578,6 +578,7 @@ function showSetupMode(m){
   document.getElementById('autoPanel').hidden = (m !== 'auto');
   document.getElementById('choosePanel').hidden = (m !== 'choose');
   document.getElementById('suggestBtn').hidden = (m !== 'auto');
+  document.getElementById('harderBtn').hidden = (m !== 'auto');
 }
 
 function renderGameSetup(){
@@ -626,6 +627,7 @@ function renderGameSetup(){
     <div class="actions">
       <button class="btn primary big-btn" id="startBtn" type="button">Commencer</button>
       <button class="btn ghost" id="suggestBtn" type="button" title="Tirer un autre exercice conseillé">🎲 Tirer un exo</button>
+      <button class="btn ghost" id="harderBtn" type="button" title="Ajouter une étoile : plus de risque, plus de mérite">＋ ★ Plus difficile</button>
     </div>
     <p class="muted">Victoire à ${HARDCODED_WIN_THRESHOLD} points, défaite à ${HARDCODED_LOSE_THRESHOLD} points, ${HARDCODED_WORD_LIMIT} mots par partie.</p>
   `;
@@ -637,6 +639,10 @@ function renderGameSetup(){
     });
   });
   document.getElementById('suggestBtn').addEventListener('click', applySuggestion);
+  document.getElementById('harderBtn').addEventListener('click', ()=>{
+    const cur = STAR_FACTORS.find(x => x.factor === state.factor);
+    if(cur && cur.stars < 5){ state.factor = factorForStars(cur.stars + 1); refreshFactor(); }
+  });
   document.querySelectorAll('#tierPicker .chip').forEach(chip=>{
     chip.addEventListener('click', ()=>{ state.pickSource = 'custom'; setSel(chip.dataset.t); refreshSetup(); });
   });
@@ -689,6 +695,7 @@ function refreshSummary(){
   const tierKeys = currentSetupTierKeys();
   document.getElementById('pickLabel').textContent = state.pickSource === 'custom' ? 'Ta sélection' : '🎲 Exercice conseillé';
   const opt = STAR_FACTORS.find(x => x.factor === state.factor);
+  document.getElementById('harderBtn').disabled = opt.stars >= 5;
   document.getElementById('pickSummary').innerHTML = `<span class="combo">${comboCubesHtml(tierKeys)}</span> <span class="mode-tag">${state.mode === 'present' ? 'Présent' : 'Passé'}</span> ` +
     `<span class="star-glyphs has">${starGlyphs(opt.stars - handicap(), maxStars(handicap()))}</span> <span class="muted">(×${state.factor})</span>` +
     (state.pickSource === 'max' ? `<div class="muted">Toutes les lignes ont le maximum d'étoiles. Bravo ! Choisis librement un exercice.</div>` : '');
