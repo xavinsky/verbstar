@@ -22,7 +22,15 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
-      - run: mkdir _site && cp -r index.html scoring-verbstar.js scoring-ui.js fonts _site/
+        with:
+          fetch-depth: 0  # historique complet, pour compter les commits de la version
+      - run: mkdir _site && cp -r index.html style.css scoring-verbstar.js scoring-ui.js _site/
+      # Version affichée dans la barre du haut : 0.001 de plus par commit. Date et identifiant du commit en infobulle.
+      - run: |
+          v="$(printf '0.%03d' "$(git rev-list --count HEAD)")"
+          d="$(TZ=Europe/Paris git log -1 --date=format-local:'%d/%m/%Y %H:%M' --format='%cd · %h')"
+          sed -i "s|title=\"Version du site\">version locale<|title=\"Publiée le $d\">v$v<|" _site/index.html
+          grep -q ">v$v<" _site/index.html
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site

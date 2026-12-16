@@ -6,691 +6,28 @@
 <title>VerbStar</title>
 <meta name="description" content="VerbStar : jeu de révision des verbes irréguliers anglais, du français vers l'anglais, avec points, étoiles et classement.">
 <link rel="icon" href="data:,">
-<style>
-@font-face{ font-family:'Fraunces'; font-style:normal; font-weight:400; font-display:swap; src:url(fonts/fraunces-400.ttf) format('truetype'); }
-@font-face{ font-family:'Fraunces'; font-style:normal; font-weight:600; font-display:swap; src:url(fonts/fraunces-600.ttf) format('truetype'); }
-@font-face{ font-family:'Fraunces'; font-style:normal; font-weight:700; font-display:swap; src:url(fonts/fraunces-700.ttf) format('truetype'); }
-@font-face{ font-family:'IBM Plex Mono'; font-style:normal; font-weight:400; font-display:swap; src:url(fonts/ibm-plex-mono-400.ttf) format('truetype'); }
-@font-face{ font-family:'IBM Plex Mono'; font-style:normal; font-weight:500; font-display:swap; src:url(fonts/ibm-plex-mono-500.ttf) format('truetype'); }
-@font-face{ font-family:'IBM Plex Mono'; font-style:normal; font-weight:600; font-display:swap; src:url(fonts/ibm-plex-mono-600.ttf) format('truetype'); }
-@font-face{ font-family:'Inter'; font-style:normal; font-weight:400; font-display:swap; src:url(fonts/inter-400.ttf) format('truetype'); }
-@font-face{ font-family:'Inter'; font-style:normal; font-weight:500; font-display:swap; src:url(fonts/inter-500.ttf) format('truetype'); }
-@font-face{ font-family:'Inter'; font-style:normal; font-weight:600; font-display:swap; src:url(fonts/inter-600.ttf) format('truetype'); }
-@font-face{ font-family:'Inter'; font-style:normal; font-weight:700; font-display:swap; src:url(fonts/inter-700.ttf) format('truetype'); }
-  :root{
-    --paper:#F6F0E2;
-    --paper-deep:#EDE3CC;
-    --card:#FCF8EF;
-    --ink:#26303A;
-    --ink-soft:#6B6255;
-    --rule:#D8CBAA;
-
-    --tier-green:#7FA33B;
-    --tier-green-soft:#DCE6C2;
-    --tier-blue:#5F8FC4;
-    --tier-blue-soft:#D6E2EF;
-    --tier-violet:#B0621A;
-    --tier-violet-soft:#F2DEC4;
-    --tier-white:#BC4749;
-    --tier-white-soft:#F1D9D8;
-
-    --good:#4C8C6B;
-    --good-soft:#DCEBE1;
-    --bad:#B5462F;
-    --bad-soft:#F1DCD4;
-    --gold:#B8863B;
-    --gold-soft:#F1E3C8;
-
-    --radius:14px;
-    --shadow: 0 1px 0 rgba(38,48,58,0.05), 0 8px 24px -12px rgba(38,48,58,0.25);
-  }
-
-  *{box-sizing:border-box;}
-  html,body{height:100%;}
-  body{
-    margin:0;
-    min-height:100%;
-    background:
-      radial-gradient(1200px 600px at 15% -10%, #FBF6E8 0%, transparent 60%),
-      var(--paper);
-    color:var(--ink);
-    font-family:'Inter',system-ui,sans-serif;
-    display:flex;
-    align-items:flex-start;
-    justify-content:center;
-    padding:32px 16px 64px;
-  }
-
-  .stage{ width:100%; max-width:560px; }
-
-  .brand{
-    display:flex;
-    align-items:baseline;
-    justify-content:space-between;
-    margin-bottom:18px;
-    padding:0 4px;
-  }
-  .brand h1{
-    font-family:'Fraunces',serif;
-    font-optical-sizing:auto;
-    font-weight:600;
-    font-size:26px;
-    margin:0;
-    letter-spacing:-0.01em;
-  }
-  .brand .edustar-link{ margin-left:14px; font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--ink-soft); text-decoration:none; border-bottom:1px solid var(--rule); }
-  .brand .edustar-link:hover{ color:var(--ink); }
-  .brand .tag{
-    margin-left:auto;
-    font-family:'IBM Plex Mono',monospace;
-    font-size:11px;
-    color:var(--ink-soft);
-    letter-spacing:0.06em;
-    text-transform:uppercase;
-  }
-
-  /* ---- Card shell w/ signature filing tab ---- */
-  .card-shell{ position:relative; }
-  .tab{
-    position:absolute;
-    top:-14px;
-    right:28px;
-    height:26px;
-    padding:0 16px;
-    border-radius:8px 8px 0 0;
-    font-family:'IBM Plex Mono',monospace;
-    font-size:11px;
-    font-weight:600;
-    letter-spacing:0.05em;
-    text-transform:uppercase;
-    display:flex;
-    align-items:center;
-    color:#fff;
-    box-shadow: 0 -1px 0 rgba(0,0,0,0.05);
-    transition: background-color .25s ease;
-  }
-  .tab.c-green{ background:var(--tier-green); }
-  .tab.c-blue{ background:var(--tier-blue); }
-  .tab.c-pink{ background:var(--tier-violet); }
-  .tab.c-white{ background:var(--tier-white); }
-
-  .card{
-    background:var(--card);
-    border:1px solid var(--rule);
-    border-radius:var(--radius);
-    box-shadow:var(--shadow);
-    padding:30px 28px 26px;
-    position:relative;
-  }
-
-  /* ---- form basics ---- */
-  label{
-    display:block;
-    font-size:12px;
-    font-weight:600;
-    text-transform:uppercase;
-    letter-spacing:0.06em;
-    color:var(--ink-soft);
-    margin:0 0 8px;
-  }
-  input[type=text]{
-    width:100%;
-    font-family:'IBM Plex Mono',monospace;
-    font-size:16px;
-    padding:12px 14px;
-    border-radius:10px;
-    border:1.5px solid var(--rule);
-    background:#fff;
-    color:var(--ink);
-    outline:none;
-    transition:border-color .15s ease, box-shadow .15s ease;
-  }
-  input[type=text]:focus{
-    border-color:var(--ink);
-    box-shadow:0 0 0 3px rgba(38,48,58,0.08);
-  }
-  .answer-input-tinted.t-green{ background:var(--tier-green-soft); border-color:var(--tier-green); }
-  .answer-input-tinted.t-blue{ background:var(--tier-blue-soft); border-color:var(--tier-blue); }
-  .answer-input-tinted.t-pink{ background:var(--tier-violet-soft); border-color:var(--tier-violet); }
-  .answer-input-tinted.t-white{ background:var(--tier-white-soft); border-color:var(--tier-white); }
-  .answer-input-tinted.t-green:focus{ box-shadow:0 0 0 3px rgba(127,163,59,0.18); }
-  .answer-input-tinted.t-blue:focus{ box-shadow:0 0 0 3px rgba(95,143,196,0.18); }
-  .answer-input-tinted.t-pink:focus{ box-shadow:0 0 0 3px rgba(176,98,26,0.18); }
-  .answer-input-tinted.t-white:focus{ box-shadow:0 0 0 3px rgba(188,71,73,0.18); }
-  input[type=number]{
-    width:100%;
-    font-family:'IBM Plex Mono',monospace;
-    font-size:14px;
-    padding:10px 12px;
-    border-radius:9px;
-    border:1.5px solid var(--rule);
-    background:#fff;
-    color:var(--ink);
-    outline:none;
-  }
-  input[type=number]:focus{ border-color:var(--ink); }
-
-  .field{ margin-bottom:22px; }
-  .hint{ font-size:12.5px; color:var(--ink-soft); margin-top:6px; line-height:1.5; }
-
-  .players{
-    display:flex; flex-wrap:wrap; gap:6px; margin-top:10px;
-  }
-  .players button{
-    font-family:'Inter',sans-serif;
-    font-size:12.5px;
-    padding:5px 10px;
-    border-radius:999px;
-    border:1px solid var(--rule);
-    background:#fff;
-    color:var(--ink-soft);
-    cursor:pointer;
-  }
-  .players button:hover{ border-color:var(--ink); color:var(--ink); }
-
-  /* ---- tier chips (multi-select) ---- */
-  .tiers{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  .tier-chip{
-    display:flex; align-items:center; gap:10px;
-    padding:12px 14px;
-    border-radius:10px;
-    border:1.5px solid var(--rule);
-    background:#fff;
-    cursor:pointer;
-    user-select:none;
-    transition:border-color .15s ease, background .15s ease, opacity .15s ease;
-  }
-  .tier-chip .dot{ width:14px; height:14px; border-radius:4px; flex:none; }
-  .tier-chip .txt{ display:flex; flex-direction:column; line-height:1.25; }
-  .tier-chip .label{ font-size:13.5px; font-weight:600; }
-  .tier-chip .lvl{ font-family:'IBM Plex Mono',monospace; font-size:10px; color:var(--ink-soft); }
-  .tier-chip .count{ font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--ink-soft); margin-left:auto; }
-  .tier-chip.off{ opacity:0.42; }
-  .tier-chip.on.t-green{ border-color:var(--tier-green); background:var(--tier-green-soft); }
-  .tier-chip.on.t-blue{ border-color:var(--tier-blue); background:var(--tier-blue-soft); }
-  .tier-chip.on.t-pink{ border-color:var(--tier-violet); background:var(--tier-violet-soft); }
-  .tier-chip.on.t-white{ border-color:var(--tier-white); background:var(--tier-white-soft); }
-  .dot.t-green{ background:var(--tier-green); }
-  .dot.t-blue{ background:var(--tier-blue); }
-  .dot.t-pink{ background:var(--tier-violet); }
-  .dot.t-white{ background:var(--tier-white); }
-
-  /* ---- segmented control ---- */
-  .segmented{
-    display:flex;
-    border:1.5px solid var(--rule);
-    border-radius:10px;
-    overflow:hidden;
-  }
-  .segmented button{
-    flex:1;
-    padding:11px 10px;
-    background:#fff;
-    border:none;
-    font-family:'Inter',sans-serif;
-    font-size:13.5px;
-    font-weight:600;
-    color:var(--ink-soft);
-    cursor:pointer;
-    border-right:1.5px solid var(--rule);
-  }
-  .segmented button:last-child{ border-right:none; }
-  .segmented button.active{ background:var(--ink); color:var(--paper); }
-
-  .btn-primary{
-    width:100%;
-    padding:14px 16px;
-    border-radius:10px;
-    border:none;
-    background:var(--ink);
-    color:var(--paper);
-    font-family:'Inter',sans-serif;
-    font-weight:700;
-    font-size:15px;
-    letter-spacing:0.01em;
-    cursor:pointer;
-    margin-top:24px;
-    transition:transform .08s ease, background .15s ease;
-  }
-  .btn-primary:hover{ background:#3A4652; }
-  .btn-primary:active{ transform:scale(0.99); }
-  .btn-primary:disabled{ opacity:0.4; cursor:not-allowed; }
-
-  .btn-ghost{
-    width:100%;
-    padding:12px 16px;
-    border-radius:10px;
-    border:1.5px solid var(--rule);
-    background:transparent;
-    color:var(--ink-soft);
-    font-family:'Inter',sans-serif;
-    font-weight:600;
-    font-size:13.5px;
-    cursor:pointer;
-    margin-top:10px;
-  }
-  .btn-ghost:hover{ border-color:var(--ink); color:var(--ink); }
-
-  .btn-back{
-    background:none;
-    border:none;
-    color:var(--ink-soft);
-    font-family:'Inter',sans-serif;
-    font-size:12.5px;
-    font-weight:600;
-    cursor:pointer;
-    padding:0;
-    margin-bottom:18px;
-    display:block;
-  }
-  .btn-back:hover{ color:var(--ink); }
-
-  .btn-purge{
-    background:none;
-    border:none;
-    color:var(--bad);
-    font-family:'Inter',sans-serif;
-    font-size:12px;
-    font-weight:600;
-    cursor:pointer;
-    padding:2px 0;
-    text-decoration:underline;
-    text-underline-offset:2px;
-  }
-  .btn-purge:hover{ opacity:0.75; }
-  .purge-row{ display:flex; align-items:center; justify-content:space-between; margin-top:10px; }
-  .purge-confirm{
-    display:flex; align-items:center; gap:8px; margin-top:10px;
-    font-size:12.5px; color:var(--bad);
-  }
-  .purge-confirm button{
-    font-family:'Inter',sans-serif; font-size:11.5px; font-weight:700;
-    padding:5px 10px; border-radius:7px; border:1px solid var(--bad);
-    background:#fff; color:var(--bad); cursor:pointer;
-  }
-  .purge-confirm button.cancel{ border-color:var(--rule); color:var(--ink-soft); }
-
-  /* ---- risk / factor star picker ---- */
-  .combo-status{
-    font-size:12.5px;
-    color:var(--ink-soft);
-    margin-bottom:10px;
-    display:flex;
-    align-items:center;
-    gap:8px;
-    flex-wrap:wrap;
-  }
-  .combo-status b{ color:var(--ink); }
-  .combo-status .cs-dim{ color:var(--ink-soft); }
-  .star-picker{
-    display:grid;
-    grid-template-columns:repeat(5, 1fr);
-    gap:6px;
-  }
-  .star-opt{
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    gap:3px;
-    padding:9px 4px;
-    border-radius:9px;
-    border:1.5px solid var(--rule);
-    background:#fff;
-    cursor:pointer;
-    transition:border-color .15s ease, background .15s ease;
-  }
-  .star-opt-stars{ font-size:11px; color:var(--rule); letter-spacing:0.5px; }
-  .star-opt-val{ font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--ink-soft); }
-  .star-opt-mult{ display:block; font-size:9.5px; color:var(--good); opacity:0.85; }
-  .star-opt.active{ border-color:var(--gold); background:var(--gold-soft); }
-  .star-opt.active .star-opt-stars{ color:var(--gold); }
-  .star-opt.active .star-opt-val{ color:#6E4E1B; font-weight:600; }
-  .star-opt:hover{ border-color:var(--ink-soft); }
-  .risk-preview{
-    display:flex; gap:14px; margin-top:10px;
-    font-family:'IBM Plex Mono',monospace; font-size:12.5px;
-  }
-  .risk-preview span b{ font-weight:600; }
-  .rp-gain{ color:var(--good); }
-  .rp-loss{ color:var(--bad); }
-
-  /* ---- quiz screen ---- */
-  .quiz-top{
-    display:flex; justify-content:space-between; align-items:flex-start;
-    margin-bottom:16px;
-    gap:10px;
-  }
-  .quiz-top-right{
-    display:flex; flex-direction:column; align-items:flex-end; gap:8px;
-  }
-  .btn-end{
-    background:none;
-    border:none;
-    color:var(--ink-soft);
-    font-family:'Inter',sans-serif;
-    font-size:12px;
-    font-weight:600;
-    cursor:pointer;
-    padding:0;
-    text-decoration:underline;
-    text-underline-offset:2px;
-    white-space:nowrap;
-  }
-  .btn-end:hover{ color:var(--bad); }
-  .enter-hint{
-    text-align:center;
-    font-size:12px;
-    color:var(--ink-soft);
-    margin-top:14px;
-    font-family:'IBM Plex Mono',monospace;
-  }
-  .enter-hint kbd{
-    font-family:'IBM Plex Mono',monospace;
-    font-size:11px;
-    border:1px solid var(--rule);
-    border-radius:5px;
-    padding:1px 6px;
-    background:#fff;
-  }
-  .points-num{
-    font-family:'Fraunces',serif;
-    font-weight:700;
-    font-size:30px;
-  }
-  .points-num.pos{ color:var(--good); }
-  .points-num.neg{ color:var(--bad); }
-  .points-sub{
-    font-family:'IBM Plex Mono',monospace;
-    font-size:10.5px;
-    color:var(--ink-soft);
-    letter-spacing:0.04em;
-    text-transform:uppercase;
-  }
-  .mode-badge{
-    font-family:'IBM Plex Mono',monospace;
-    font-size:11px;
-    text-transform:uppercase;
-    letter-spacing:0.06em;
-    color:var(--ink-soft);
-    border:1px solid var(--rule);
-    padding:3px 9px;
-    border-radius:999px;
-    white-space:nowrap;
-  }
-
-  .gauge{
-    position:relative;
-    height:10px;
-    border-radius:99px;
-    background:linear-gradient(90deg, var(--bad-soft), var(--paper-deep) 50%, var(--good-soft));
-    border:1px solid var(--rule);
-    margin-bottom:6px;
-    overflow:visible;
-  }
-  .gauge-marker{
-    position:absolute;
-    top:50%;
-    width:14px; height:14px;
-    border-radius:50%;
-    background:var(--ink);
-    border:2px solid var(--card);
-    transform:translate(-50%,-50%);
-    transition:left .3s ease;
-    box-shadow:0 1px 3px rgba(0,0,0,0.3);
-  }
-  .gauge-labels{
-    display:flex; justify-content:space-between;
-    font-family:'IBM Plex Mono',monospace;
-    font-size:10px; color:var(--ink-soft);
-    margin-bottom:20px;
-  }
-  .draw-hint{
-    text-align:center;
-    font-size:11px;
-    color:var(--ink-soft);
-    font-family:'IBM Plex Mono',monospace;
-    text-transform:uppercase;
-    letter-spacing:0.05em;
-    margin-bottom:2px;
-  }
-
-  .prompt-wrap{ text-align:center; padding:10px 6px 8px; }
-  .prompt-eyebrow{
-    font-family:'IBM Plex Mono',monospace;
-    font-size:11px;
-    text-transform:uppercase;
-    letter-spacing:0.08em;
-    color:var(--ink-soft);
-    margin-bottom:10px;
-  }
-  .prompt-word{
-    font-family:'Fraunces',serif;
-    font-weight:600;
-    font-size:38px;
-    line-height:1.15;
-    letter-spacing:-0.01em;
-  }
-
-  .answer-row{ margin:26px 0 0; }
-  .answer-row input{ text-align:center; font-size:19px; padding:14px; }
-
-  .feedback{
-    margin-top:16px;
-    border-radius:10px;
-    padding:12px 14px;
-    font-size:14px;
-    display:none;
-    align-items:center;
-    justify-content:space-between;
-    gap:10px;
-  }
-  .feedback.show{ display:flex; }
-  .feedback.good{ background:var(--good-soft); color:#2E5E45; }
-  .feedback.bad{ background:var(--bad-soft); color:#7C3220; }
-  .feedback.neutral{ background:var(--gold-soft); color:#6E4E1B; }
-  .feedback b{ font-family:'IBM Plex Mono',monospace; }
-  .feedback .pts{ font-family:'IBM Plex Mono',monospace; font-weight:700; white-space:nowrap; }
-
-  /* ---- near-miss retry ---- */
-  .nearmiss{
-    margin-top:16px;
-    border-radius:10px;
-    padding:14px 16px;
-    background:var(--gold-soft);
-    color:#6E4E1B;
-  }
-  .nearmiss .nm-title{
-    font-size:13px; font-weight:600; margin-bottom:8px;
-  }
-  .nearmiss .nm-word{
-    font-family:'IBM Plex Mono',monospace;
-    font-size:20px;
-    letter-spacing:0.03em;
-    margin-bottom:6px;
-  }
-  .ltr-ok{ color:#6E4E1B; }
-  .ltr-wrong{
-    background:var(--bad-soft);
-    color:#7C3220;
-    border-radius:4px;
-    padding:0 2px;
-    font-weight:700;
-    text-decoration:underline wavy #7C3220;
-    text-underline-offset:3px;
-  }
-  .ltr-missing{
-    color:var(--gold);
-    font-weight:700;
-    padding:0 2px;
-  }
-  .ltr-extra{
-    color:#7C3220;
-    opacity:0.6;
-    text-decoration:line-through;
-    text-decoration-thickness:2px;
-    padding:0 1px;
-  }
-  .nearmiss .nm-note{ font-size:12px; opacity:0.85; }
-
-  /* ---- end / results screen ---- */
-  .result-hero{ text-align:center; padding:6px 4px 20px; }
-  .result-hero .status{
-    font-family:'IBM Plex Mono',monospace;
-    font-size:11.5px;
-    text-transform:uppercase;
-    letter-spacing:0.08em;
-    margin-bottom:6px;
-  }
-  .result-hero .status.win{ color:var(--gold); }
-  .result-hero .status.lose{ color:var(--bad); }
-  .result-hero .status.stop{ color:var(--ink-soft); }
-  .result-hero .big{
-    font-family:'Fraunces',serif;
-    font-weight:700;
-    font-size:44px;
-  }
-  .result-hero .big.win{ color:var(--gold); }
-  .result-hero .big.lose{ color:var(--bad); }
-  .result-hero .sub{ color:var(--ink-soft); font-size:13.5px; margin-top:4px; }
-
-  .breakdown{ display:grid; gap:10px; margin:20px 0; }
-  .bd-row{ display:flex; align-items:center; gap:10px; }
-  .bd-row .dot{ width:11px; height:11px; border-radius:3px; flex:none; }
-  .bd-row .name{ font-size:13px; width:70px; flex:none; color:var(--ink-soft); }
-  .bd-track{ flex:1; height:8px; border-radius:99px; background:var(--paper-deep); overflow:hidden; }
-  .bd-fill{ height:100%; border-radius:99px; }
-  .bd-num{ font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--ink-soft); width:44px; text-align:right; flex:none; }
-
-  .worst{ margin-top:8px; }
-  .worst h3{
-    font-family:'Inter',sans-serif;
-    font-size:12px; text-transform:uppercase; letter-spacing:0.06em;
-    color:var(--ink-soft); margin:0 0 10px;
-  }
-  .worst-item{
-    display:flex; justify-content:space-between; align-items:center;
-    padding:9px 0;
-    border-bottom:1px solid var(--rule);
-    font-size:14px;
-  }
-  .worst-item:last-child{ border-bottom:none; }
-  .worst-item .fr{ color:var(--ink-soft); font-size:12.5px; }
-  .worst-item .fails{ font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--bad); }
-
-  /* ---- profile screen ---- */
-  .profile-list{ display:grid; gap:2px; margin:18px 0 20px; }
-  .profile-row{
-    display:flex; justify-content:space-between; align-items:center; gap:12px;
-    padding:12px 4px;
-    border-bottom:1px solid var(--rule);
-  }
-  .profile-row:last-child{ border-bottom:none; }
-  .profile-combo{ font-size:13.5px; font-weight:600; display:flex; align-items:center; gap:6px; }
-  .profile-meta{ font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--ink-soft); margin-top:3px; }
-  .profile-stars{ font-size:15px; letter-spacing:1px; color:var(--rule); flex:none; white-space:nowrap; }
-  .profile-stars.has-stars{ color:var(--gold); }
-  .combo-mode-label{ font-weight:600; color:var(--ink); }
-  .lvl-cube{
-    display:inline-flex;
-    align-items:center;
-    justify-content:center;
-    width:20px; height:20px;
-    border-radius:5px;
-    font-family:'IBM Plex Mono',monospace;
-    font-size:11px;
-    font-weight:700;
-    color:#fff;
-    flex:none;
-  }
-  .lvl-cube.t-green{ background:var(--tier-green); }
-  .lvl-cube.t-blue{ background:var(--tier-blue); }
-  .lvl-cube.t-pink{ background:var(--tier-violet); }
-  .lvl-cube.t-white{ background:var(--tier-white); }
-  .cs-cubes{ display:inline-flex; gap:4px; }
-  .btn-trash{
-    flex:none;
-    background:none;
-    border:none;
-    font-size:14px;
-    line-height:1;
-    padding:4px;
-    cursor:pointer;
-    opacity:0.45;
-    border-radius:6px;
-  }
-  .btn-trash:hover{ opacity:1; background:var(--bad-soft); }
-  .reset-block{ margin-top:22px; padding-top:14px; border-top:1px solid var(--rule); }
-  .reset-block .btn-purge{ margin-top:8px; }
-  .total-stars{
-    font-family:'Fraunces',serif;
-    font-weight:700;
-    font-size:22px;
-    color:var(--gold);
-    margin-top:6px;
-  }
-  .total-stars-label{
-    font-family:'Inter',sans-serif;
-    font-weight:600;
-    font-size:12px;
-    color:var(--ink-soft);
-    margin-left:2px;
-  }
-
-  .lb-rank{
-    font-family:'IBM Plex Mono',monospace;
-    font-size:13px;
-    font-weight:700;
-    color:var(--ink-soft);
-    width:20px;
-    flex:none;
-    text-align:right;
-  }
-  .lb-you{
-    font-family:'Inter',sans-serif;
-    font-weight:600;
-    font-size:11px;
-    color:var(--good);
-  }
-  .profile-row.lb-me{
-    background:var(--good-soft);
-    border-radius:8px;
-    padding-left:8px;
-    padding-right:8px;
-    margin:0 -8px;
-  }
-
-  .footer-note{
-    text-align:center; font-size:11.5px; color:var(--ink-soft);
-    margin-top:18px; line-height:1.5;
-  }
-
-  .loading{ text-align:center; padding:40px 0; color:var(--ink-soft); font-size:13px; }
-
-  @media (max-width:420px){
-    .prompt-word{ font-size:30px; }
-    .tiers{ grid-template-columns:1fr; }
-    .star-picker{ grid-template-columns:repeat(5, 1fr); gap:4px; }
-    .star-opt{ padding:7px 2px; }
-    .star-opt-stars{ font-size:9px; }
-  }
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="stage">
-  <div class="brand">
-    <h1>VerbStar</h1>
-    <div class="tag" id="brandTag">FR → EN</div>
-    <a class="edustar-link" href="../edustar/index.html">EduStar</a>
-  </div>
-
-  <div class="card-shell">
-    <div class="tab" id="cardTab" style="display:none;">tier</div>
-    <div class="card" id="app">
-      <div class="loading">Chargement…</div>
-    </div>
+<nav class="nav">
+  <a class="brand" href="index.html">VerbStar</a>
+  <ul>
+    <li><a class="item" href="#" data-nav="play">Jouer</a></li>
+    <li><a class="item" href="#" data-nav="profile">Profil</a></li>
+    <li><a class="item" href="#" data-nav="leaderboard">Classement</a></li>
+    <li><a class="item" href="#" data-nav="rules">Règles du jeu</a></li>
+    <li><a class="item" href="../edustar/index.html">EduStar</a></li>
+  </ul>
+  <span class="nav-sub" id="brandTag"></span>
+  <!-- Remplacé à la publication par la date et le commit (voir .github/workflows/pages.yml). -->
+  <span class="version" id="version" title="Version du site">version locale</span>
+</nav>
+<main>
+  <div class="card" id="app">
+    <div class="loading">Chargement…</div>
   </div>
   <div class="footer-note" id="footerNote"></div>
-</div>
+</main>
 
 <script src="scoring-verbstar.js" onerror="this.remove()"></script>
 <script src="scoring-ui.js" onerror="this.remove()"></script>
@@ -724,6 +61,7 @@ const HARDCODED_WORD_LIMIT = 40;
 let state = {
   screen: 'setup',
   player: '',
+  category: null, // clé de CATEGORIES, demandée à la création du joueur
   knownPlayers: [],
   tiers: { green:true, blue:true, pink:true, white:true },
   mode: 'present', // present | passe
@@ -754,21 +92,37 @@ let state = {
 };
 
 const app = document.getElementById('app');
-const tab = document.getElementById('cardTab');
 const footerNote = document.getElementById('footerNote');
 const brandTag = document.getElementById('brandTag');
+
+// Barre du haut : l'onglet courant suit l'écran affiché ; pendant une partie, les onglets sont inactifs.
+const NAV_OF_SCREEN = { player:'play', setup:'play', quiz:'play', result:'play', profile:'profile', leaderboard:'leaderboard', rules:'rules' };
+function markNav(){
+  document.querySelectorAll('[data-nav]').forEach(a=>{
+    a.classList.toggle('on', a.dataset.nav === NAV_OF_SCREEN[state.screen]);
+    a.classList.toggle('disabled', state.screen === 'quiz');
+  });
+}
+function knownCurrentPlayer(){
+  const name = state.player.trim();
+  return name && state.knownPlayers.includes(name) && state.category;
+}
+document.addEventListener('click', e=>{
+  const a = e.target.closest && e.target.closest('[data-nav]');
+  if(!a) return;
+  e.preventDefault();
+  if(state.screen === 'quiz') return;
+  const k = a.dataset.nav;
+  if(k === 'play') return knownCurrentPlayer() ? renderGameSetup() : renderPlayerSelect();
+  if(k === 'profile') return knownCurrentPlayer() ? renderProfile() : renderPlayerSelect();
+  if(k === 'leaderboard') return renderLeaderboard();
+  if(k === 'rules') return renderRules();
+});
 
 function tierCounts(){
   const c = {green:0,blue:0,pink:0,white:0};
   VERBS.forEach(v => c[v.color]++);
   return c;
-}
-
-function setTab(color, text){
-  if(!color){ tab.style.display='none'; return; }
-  tab.style.display='flex';
-  tab.className = 'tab c-' + color;
-  tab.textContent = text || TIER_LABELS[color].name;
 }
 
 function clamp(v,min,max){ return Math.max(min, Math.min(max, v)); }
@@ -818,7 +172,7 @@ const MIN_VICTORY_POINTS_FOR_STARS = 100;
 // Stars: 1 for any qualifying victory, then +1 for each risk threshold
 // cleared (factor <=1, <=0.5, <=0.3, <=0.1) — a harder (smaller) factor
 // earns more stars.
-function starsFor(record){
+function baseStarsFor(record){
   if(!record || !record.victory) return 0;
   if(record.factor <= 0.1) return 5;
   if(record.factor <= 0.3) return 4;
@@ -826,6 +180,19 @@ function starsFor(record){
   if(record.factor <= 1)   return 2;
   return 1;
 }
+// Étoiles réellement gagnées : le handicap de la catégorie du joueur au moment
+// de la partie est retiré (un lycéen ou adulte n'a pas le niveau de risque ×10).
+function starsFor(record){
+  return Math.max(0, baseStarsFor(record) - ((record && record.handicap) || 0));
+}
+// Catégorie du joueur : le handicap retire le niveau de risque ×10 et une étoile.
+const CATEGORIES = {
+  1: { name: 'Collégien ou étranger', handicap: 0 },
+  2: { name: 'Lycéen ou adulte', handicap: 1 },
+};
+const CATEGORY_ORDER = [1, 2];
+function handicap(){ return CATEGORIES[state.category || 1].handicap; }
+function maxStars(h){ return 5 - (h || 0); }
 
 // Is `a` a better record than `b` for the same combo? Victory always beats
 // non-victory. Between two victories, the smaller factor wins (harder =
@@ -893,13 +260,35 @@ function lsListKeys(prefix){
   return Object.keys(memoryStore).filter(k=>k.startsWith(full)).map(k=>k.slice(STORAGE_PREFIX.length));
 }
 
+// Une sélection de niveaux est soit une couleur, soit les quatre : les autres
+// combinaisons sont supprimées au chargement.
+function validTierKeys(tierKeys){
+  return Array.isArray(tierKeys) && (tierKeys.length === 1 || tierKeys.length === TIER_ORDER.length);
+}
 async function loadRecords(player){
   try{
     const raw = lsGet('records:' + player);
-    if(raw) return JSON.parse(raw);
+    if(raw){
+      const all = JSON.parse(raw);
+      const kept = {};
+      for(const [k, r] of Object.entries(all)){ if(validTierKeys(r.tierKeys)) kept[k] = r; }
+      if(Object.keys(kept).length !== Object.keys(all).length){
+        await saveRecords(player, kept);
+        await updateLeaderboardEntry(player, totalStarsOf(kept));
+      }
+      return kept;
+    }
   }catch(e){}
   return {};
 }
+function loadCategory(p){
+  try{
+    const raw = lsGet('profile:' + p);
+    const c = raw ? JSON.parse(raw).category : null;
+    return CATEGORIES[c] ? c : null;
+  }catch(e){ return null; }
+}
+function saveCategory(p, c){ try{ lsSet('profile:' + p, JSON.stringify({ category: c })); }catch(e){} }
 async function saveRecords(player, records){
   try{ lsSet('records:' + player, JSON.stringify(records)); }catch(e){}
 }
@@ -912,7 +301,7 @@ function totalStarsOf(records){
 // there's no server, so it can't be compared across devices.
 async function updateLeaderboardEntry(player, totalStars){
   try{
-    lsSet('leaderboard:' + player, JSON.stringify({ name: player, totalStars }));
+    lsSet('leaderboard:' + player, JSON.stringify({ name: player, category: loadCategory(player), totalStars }));
   }catch(e){}
 }
 async function loadLeaderboard(){
@@ -937,6 +326,7 @@ async function maybeSaveRecord(mode){
     points: state.points,
     victory: mode === 'victory' && state.points >= MIN_VICTORY_POINTS_FOR_STARS,
     mode: state.mode,
+    handicap: handicap(),
     tierKeys: state.activeTierKeys.slice(),
   };
   const existing = state.records[key] || null;
@@ -978,6 +368,8 @@ async function compileOnline(){
     const n = starsFor(r);
     if(n > 0) entries[key] = n;
   }
+  const category = loadCategory(state.player);
+  if(category) entries.category = category;
   return { verbstar: entries };
 }
 // Recrée, pour chaque combinaison sauvegardée, un record minimal de même nombre d'étoiles, sans jamais baisser
@@ -985,12 +377,17 @@ async function compileOnline(){
 async function restoreOnline(localUser, data){
   const saved = (data && data.verbstar) || {};
   const records = await loadRecords(localUser);
+  // Sans catégorie sauvegardée, rien n'est inventé : le jeu la demandera à la prochaine sélection du joueur.
+  const category = CATEGORIES[saved.category] ? saved.category : null;
+  const hc = category ? CATEGORIES[category].handicap : 0;
+  if(category) saveCategory(localUser, category);
   for(const [key, n] of Object.entries(saved)){
+    if(key === 'category') continue;
     const [tiers, mode] = key.split('|');
     const tierKeys = tiers.split('+').filter(k => TIER_LABELS[k]);
-    if(!tierKeys.length || (mode !== 'present' && mode !== 'passe')) continue;
+    if(!validTierKeys(tierKeys) || (mode !== 'present' && mode !== 'passe')) continue;
     if(starsFor(records[key]) >= n) continue;
-    records[key] = { factor: factorForStars(n), points: HARDCODED_WIN_THRESHOLD, victory: true, mode, tierKeys };
+    records[key] = { factor: factorForStars(Math.min(5, n + hc)), points: HARDCODED_WIN_THRESHOLD, victory: true, handicap: hc, mode, tierKeys };
   }
   await saveRecords(localUser, records);
   await updateLeaderboardEntry(localUser, totalStarsOf(records));
@@ -999,6 +396,7 @@ async function restoreOnline(localUser, data){
     await saveKnownPlayers(state.knownPlayers);
   }
   state.player = localUser;
+  state.category = category;
   state.records = records;
 }
 function openOnlineScores(localUser){
@@ -1008,7 +406,7 @@ function openOnlineScores(localUser){
     metrics: [{ id: 'stars', label: "Total d'étoiles", value: async () => totalStarsOf(await loadRecords(localUser)) }],
     compile: compileOnline,
     restore: restoreOnline,
-    onClose: ()=>{ if(state.screen === 'player') renderPlayerSelect(); }
+    onClose: ()=>{ if(state.screen === 'player') renderPlayerSelect(); else if(state.screen === 'profile') renderProfile(); }
   });
   localUser ? ScoringUI.open() : ScoringUI.openRestore();
 }
@@ -1036,7 +434,7 @@ document.addEventListener('keydown', e=>{
 // ================= SETUP SCREEN =================
 function renderPlayerSelect(){
   state.screen = 'player';
-  setTab(null);
+  markNav();
   brandTag.textContent = 'VerbStar';
   footerNote.textContent = '';
 
@@ -1048,17 +446,48 @@ function renderPlayerSelect(){
       <div class="hint">Les scores de chaque joueur sont conservés séparément. La réinitialisation des statistiques se fait depuis le profil.</div>
     </div>
 
+    <div class="field">
+      <label>Catégorie</label>
+      <div class="cat-picker" id="catPicker">${CATEGORY_ORDER.map(c => {
+        const h = CATEGORIES[c].handicap;
+        return `<button type="button" class="cat-opt" data-c="${c}"><strong>${CATEGORIES[c].name}</strong><span>${h ? '−' + h + ' étoile, pas de risque ×10' : 'Sans handicap'}</span></button>`;
+      }).join('')}</div>
+    </div>
+
     <button class="btn-primary" id="continueBtn2">Continuer</button>
     <button class="btn-ghost" id="profileLink">Voir mon profil</button>
     <button class="btn-ghost" id="leaderboardLink">Voir le classement</button>
-    <button class="btn-ghost" id="onlineLink">Scores en ligne</button>
+    <button class="btn-ghost" id="onlineLink">J'ai déjà un profil en ligne (restaurer)</button>
   `;
 
   const nameInput = document.getElementById('nameInput');
+  // La catégorie d'un joueur connu est reprise ; pour un nouveau joueur (ou une
+  // sauvegarde sans catégorie), elle est toujours demandée.
+  let manual = false;
+  function showCategory(){
+    document.querySelectorAll('#catPicker .cat-opt').forEach(b=>{
+      b.classList.toggle('on', +b.dataset.c === state.category);
+    });
+  }
+  function syncCategory(){
+    const c = loadCategory(state.player.trim());
+    if(c){ state.category = c; manual = false; } else if(!manual) state.category = null;
+    showCategory();
+  }
   nameInput.addEventListener('input', e => {
     state.player = e.target.value;
     nameInput.style.borderColor = '';
+    syncCategory();
   });
+  document.querySelectorAll('#catPicker .cat-opt').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      state.category = +b.dataset.c;
+      manual = true;
+      document.getElementById('catPicker').classList.remove('invalid');
+      showCategory();
+    });
+  });
+  syncCategory();
 
   async function proceed(){
     const name = state.player.trim();
@@ -1067,7 +496,12 @@ function renderPlayerSelect(){
       nameInput.style.borderColor = 'var(--bad)';
       return;
     }
+    if(!state.category){
+      document.getElementById('catPicker').classList.add('invalid');
+      return;
+    }
     state.player = name;
+    saveCategory(name, state.category);
     if(!state.knownPlayers.includes(name)){
       state.knownPlayers.push(name);
       await saveKnownPlayers(state.knownPlayers);
@@ -1080,7 +514,8 @@ function renderPlayerSelect(){
     b.addEventListener('click', ()=>{
       state.player = b.dataset.name;
       nameInput.value = state.player;
-      proceed();
+      syncCategory();
+      if(state.category) proceed(); else document.getElementById('catPicker').classList.add('invalid');
     });
   });
   nameInput.addEventListener('keydown', e=>{ if(e.key === 'Enter') proceed(); });
@@ -1092,7 +527,12 @@ function renderPlayerSelect(){
       nameInput.style.borderColor = 'var(--bad)';
       return;
     }
+    if(!state.category){
+      document.getElementById('catPicker').classList.add('invalid');
+      return;
+    }
     state.player = name;
+    saveCategory(name, state.category);
     if(!state.knownPlayers.includes(name)){
       state.knownPlayers.push(name);
       await saveKnownPlayers(state.knownPlayers);
@@ -1101,12 +541,12 @@ function renderPlayerSelect(){
     renderProfile();
   });
   document.getElementById('leaderboardLink').addEventListener('click', renderLeaderboard);
-  document.getElementById('onlineLink').addEventListener('click', ()=> openOnlineScores(state.player.trim()));
+  document.getElementById('onlineLink').addEventListener('click', ()=> openOnlineScores(''));
 }
 
 function renderGameSetup(){
   state.screen = 'setup';
-  setTab(null);
+  markNav();
   brandTag.textContent = state.player;
   footerNote.textContent = '';
 
@@ -1117,9 +557,10 @@ function renderGameSetup(){
     <button type="button" class="btn-back" id="backToPlayer">&larr; ${escapeHtml(state.player)} &middot; changer de joueur</button>
 
     <div class="field">
-      <label>Verbes à réviser (couleur = niveau de difficulté)</label>
+      <label>Verbes à réviser (une couleur, ou tous les niveaux)</label>
       <div class="tiers" id="tierPicker">
         ${TIER_ORDER.map(k => tierChipHtml(k, counts[k])).join('')}
+        ${tierChipHtml('all', VERBS.length)}
       </div>
     </div>
 
@@ -1136,9 +577,9 @@ function renderGameSetup(){
       <label>Facteur de risque</label>
       <div class="combo-status" id="comboStatus"></div>
       <div class="star-picker" id="factorPicker">
-        ${STAR_FACTORS.map(s => `
+        ${STAR_FACTORS.filter(s => s.stars > handicap()).map(s => `
           <button type="button" class="star-opt ${state.factor === s.factor ? 'active' : ''}" data-factor="${s.factor}">
-            <span class="star-opt-stars">${starGlyphs(s.stars)}</span>
+            <span class="star-opt-stars">${starGlyphs(s.stars - handicap(), maxStars(handicap()))}</span>
             <span class="star-opt-val">×${s.factor}${s.multiplier > 1 ? ` <span class="star-opt-mult">·${s.multiplier}x mots</span>` : ''}</span>
           </button>
         `).join('')}
@@ -1153,7 +594,6 @@ function renderGameSetup(){
     <div class="hint" style="text-align:center;">Victoire à ${HARDCODED_WIN_THRESHOLD} pts · défaite à ${HARDCODED_LOSE_THRESHOLD} pts · ${HARDCODED_WORD_LIMIT} mots par partie.</div>
 
     <button class="btn-primary" id="startBtn">Commencer</button>
-    <button class="btn-ghost" id="onlineBtn">Scores en ligne</button>
   `;
 
   updateModeHint();
@@ -1163,9 +603,12 @@ function renderGameSetup(){
   document.querySelectorAll('#tierPicker .tier-chip').forEach(chip=>{
     chip.addEventListener('click', ()=>{
       const k = chip.dataset.tier;
-      state.tiers[k] = !state.tiers[k];
-      chip.classList.toggle('on');
-      chip.classList.toggle('off');
+      TIER_ORDER.forEach(t => { state.tiers[t] = (k === 'all' || t === k); });
+      document.querySelectorAll('#tierPicker .tier-chip').forEach(c=>{
+        const on = c.dataset.tier === k;
+        c.classList.toggle('on', on);
+        c.classList.toggle('off', !on);
+      });
       refreshComboStatus();
     });
   });
@@ -1189,7 +632,6 @@ function renderGameSetup(){
     });
   });
   document.getElementById('startBtn').addEventListener('click', startGame);
-  document.getElementById('onlineBtn').addEventListener('click', ()=> openOnlineScores(state.player));
 }
 
 async function purgePlayerStats(name){
@@ -1198,8 +640,9 @@ async function purgePlayerStats(name){
 }
 
 function tierChipHtml(key, count){
-  const on = state.tiers[key];
-  const t = TIER_LABELS[key];
+  const allOn = TIER_ORDER.every(k => state.tiers[k]);
+  const on = key === 'all' ? allOn : (!allOn && state.tiers[key]);
+  const t = key === 'all' ? { name: 'Tous', lvl: 'Les quatre niveaux' } : TIER_LABELS[key];
   return `<div class="tier-chip ${on?'on':'off'} t-${key}" data-tier="${key}">
     <span class="dot t-${key}"></span>
     <span class="txt"><span class="label">${t.name}</span><span class="lvl">${t.lvl}</span></span>
@@ -1233,17 +676,19 @@ function refreshComboStatus(){
   const key = comboKey(tierKeys, state.mode);
   const record = state.records[key] || null;
   const stars = starsFor(record);
+  const base = baseStarsFor(record);
+  const maxS = maxStars(handicap());
 
   if(!record){
     statusEl.innerHTML = `<span class="cs-cubes">${comboCubesHtml(tierKeys)}</span> Aucune partie jouée avec cette sélection.`;
   } else if(record.victory){
-    statusEl.innerHTML = `<span class="cs-cubes">${comboCubesHtml(tierKeys)}</span> Meilleur niveau : ${starGlyphs(stars)} <span class="cs-dim">(×${record.factor})</span>`;
+    statusEl.innerHTML = `<span class="cs-cubes">${comboCubesHtml(tierKeys)}</span> Meilleur niveau : ${starGlyphs(stars, maxS)} <span class="cs-dim">(×${record.factor})</span>`;
   } else {
     statusEl.innerHTML = `<span class="cs-cubes">${comboCubesHtml(tierKeys)}</span> Pas encore de victoire &mdash; meilleur score : <b>${record.points} pts</b>`;
   }
 
-  const nextStars = record ? Math.min(5, stars + 1) : 1;
-  state.factor = factorForStars(nextStars);
+  const nextBase = clamp(base ? base + 1 : 1, handicap() + 1, 5);
+  state.factor = factorForStars(nextBase);
   document.querySelectorAll('#factorPicker .star-opt').forEach(b=>{
     b.classList.toggle('active', parseFloat(b.dataset.factor) === state.factor);
   });
@@ -1590,9 +1035,9 @@ function letterSpansHtml(ops){
 
 function renderQuiz(){
   state.screen = 'quiz';
+  markNav();
   brandTag.textContent = state.player;
   const verb = state.current;
-  setTab(verb.color);
   const wordProgress = state.effectiveWordLimit > 0
     ? `${state.session.wordsPlayed}/${state.effectiveWordLimit} mots`
     : `${state.session.wordsPlayed} mots (illimité)`;
@@ -1682,7 +1127,7 @@ function renderQuiz(){
 // ================= RESULTS SCREEN =================
 function renderResults(mode){
   state.screen = 'result';
-  setTab(null);
+  markNav();
   brandTag.textContent = state.player;
   footerNote.textContent = '';
 
@@ -1773,15 +1218,39 @@ function renderResults(mode){
 }
 
 // ================= PROFILE SCREEN =================
-function starGlyphs(n){
+function starGlyphs(n, max){
+  max = max || 5;
   const full = '★'.repeat(n);
-  const empty = '☆'.repeat(5 - n);
+  const empty = '☆'.repeat(Math.max(0, max - n));
   return full + empty;
+}
+
+// Partie « Groupes » du profil : groupes rejoints, adhésion à un groupe et partage des scores
+// (le panneau commun fait le travail ; il se rouvre sur le profil en ligne du joueur).
+function groupsBlockHtml(){
+  let names = [], hasAccount = false;
+  try{
+    if(window.Scoring && Scoring.state(state.player)){
+      hasAccount = true;
+      names = Scoring.groups(state.player).map(g => g.group_name);
+    }
+  }catch(e){}
+  if(!window.ScoringUI) return '';
+  return `<div class="reset-block">
+    <h3>Groupes</h3>
+    ${names.length
+      ? `<p>Groupes rejoints : <b>${names.map(escapeHtml).join(', ')}</b></p>
+         <button class="btn-primary" data-online style="margin-top:6px;">Partager mes scores avec le groupe</button>
+         <button class="btn-ghost" data-online>Rejoindre un autre groupe</button>`
+      : `<p class="hint">Rejoins un groupe (avec son nom et son code) pour comparer tes scores avec les autres membres.</p>
+         <button class="btn-primary" data-online style="margin-top:6px;">${hasAccount ? 'Rejoindre un groupe' : 'Créer mon profil en ligne et rejoindre un groupe'}</button>`}
+    <button class="btn-ghost" data-online>Scores en ligne : sauvegarde et restauration</button>
+  </div>`;
 }
 
 function renderProfile(){
   state.screen = 'profile';
-  setTab(null);
+  markNav();
   brandTag.textContent = state.player;
   footerNote.textContent = '';
 
@@ -1798,6 +1267,7 @@ function renderProfile(){
     <div class="result-hero" style="padding-bottom:8px;">
       <div class="status stop">Profil</div>
       <div class="big" style="font-size:28px;">${escapeHtml(state.player)}</div>
+      <div class="sub">${CATEGORIES[state.category] ? CATEGORIES[state.category].name : ''}</div>
       <div class="total-stars">★ ${totalStars} <span class="total-stars-label">étoile${totalStars>1?'s':''} au total</span></div>
       <div class="sub">${entries.length} combinaison${entries.length>1?'s':''} jouée${entries.length>1?'s':''}</div>
     </div>
@@ -1810,7 +1280,7 @@ function renderProfile(){
             <div class="profile-combo">${comboCubesHtml(r.tierKeys)} <span class="combo-mode-label">${r.mode === 'present' ? 'Présent' : 'Passé'}</span></div>
             <div class="profile-meta">facteur ×${r.factor.toFixed(1)}${r.victory ? ' · victoire' : ` · ${r.points} pts`}</div>
           </div>
-          <div class="profile-stars ${stars>0?'has-stars':''}">${starGlyphs(stars)}</div>
+          <div class="profile-stars ${stars>0?'has-stars':''}">${starGlyphs(stars, maxStars(r.handicap))}</div>
           ${stars === 0 ? `<button type="button" class="btn-trash" data-del="${escapeHtml(key)}" title="Supprimer cette ligne">🗑</button>` : ''}
         </div>
       `).join('')}
@@ -1824,8 +1294,9 @@ function renderProfile(){
       <div id="purgeZone"></div>
     </div>
 
+    ${groupsBlockHtml()}
+
     <button class="btn-ghost" id="leaderboardBtn">Voir le classement</button>
-    <button class="btn-ghost" id="onlineProfileBtn">Scores en ligne</button>
     <button class="btn-ghost" id="backBtn">Retour</button>
   `;
 
@@ -1855,14 +1326,53 @@ function renderProfile(){
   });
 
   document.getElementById('leaderboardBtn').addEventListener('click', renderLeaderboard);
-  document.getElementById('onlineProfileBtn').addEventListener('click', ()=> openOnlineScores(state.player));
+  document.querySelectorAll('[data-online]').forEach(b=> b.addEventListener('click', ()=> openOnlineScores(state.player)));
   document.getElementById('backBtn').addEventListener('click', renderGameSetup);
+}
+
+// ================= RULES SCREEN =================
+function renderRules(){
+  state.screen = 'rules';
+  markNav();
+  brandTag.textContent = '';
+  footerNote.textContent = '';
+  app.innerHTML = `
+    <h2>Règles du jeu</h2>
+    <h3>Le but</h3>
+    <ul>
+      <li>On te montre un verbe en français : tu écris sa traduction anglaise (infinitif ou passé, selon la version choisie).</li>
+      <li>Chaque bonne réponse rapporte des points, chaque erreur en retire. Tu gagnes à ${HARDCODED_WIN_THRESHOLD} points, tu perds à ${HARDCODED_LOSE_THRESHOLD}, et une partie compte ${HARDCODED_WORD_LIMIT} mots.</li>
+      <li>Une réponse presque juste (une faute de frappe) donne une seconde chance, sans gain ni perte.</li>
+    </ul>
+    <h3>Les niveaux</h3>
+    <ul>
+      <li>Les verbes sont classés en quatre couleurs, du plus facile (vert) au plus difficile (rouge).</li>
+      <li>Tu joues <b>une seule couleur</b>, ou <b>tous</b> les niveaux : pas d'autre combinaison.</li>
+      <li>Avec les deux versions (présent, passé), cela fait 10 lignes de score : 5 sélections de niveaux, 2 versions.</li>
+    </ul>
+    <h3>Le risque et les étoiles</h3>
+    <ul>
+      <li>Tu choisis un niveau de risque : plus il y a d'étoiles, plus les erreurs coûtent cher et plus les bonnes réponses rapportent peu. À partir de 3 étoiles, tu as aussi plus de mots dans la partie.</li>
+      <li>Une victoire (au moins ${MIN_VICTORY_POINTS_FOR_STARS} points) te donne les étoiles du niveau de risque choisi. On garde ton meilleur résultat par ligne de score.</li>
+      <li>Le total des étoiles de toutes tes lignes forme ton score.</li>
+    </ul>
+    <h3>Les catégories</h3>
+    <ul>
+      <li><b>${CATEGORIES[1].name}</b> : aucun handicap, de 1 à 5 étoiles par ligne.</li>
+      <li><b>${CATEGORIES[2].name}</b> : une étoile de moins par ligne (de 1 à 4 étoiles), et pas de niveau de risque ×10.</li>
+      <li>La catégorie est demandée à la création du joueur.</li>
+    </ul>
+    <h3>Les groupes</h3>
+    <ul>
+      <li>Depuis ton profil, tu peux rejoindre un groupe (nom et code donnés par l'animateur) et partager ton total d'étoiles avec lui.</li>
+      <li>Le nombre d'envois par jour est limité. Tu peux aussi sauvegarder ton profil en ligne et le restaurer sur un autre appareil.</li>
+    </ul>`;
 }
 
 // ================= LEADERBOARD SCREEN =================
 async function renderLeaderboard(){
   state.screen = 'leaderboard';
-  setTab(null);
+  markNav();
   brandTag.textContent = 'Classement';
   footerNote.textContent = '';
 
@@ -1882,7 +1392,7 @@ async function renderLeaderboard(){
         <div class="profile-row ${e.name === state.player ? 'lb-me' : ''}">
           <div class="profile-row-main" style="display:flex;align-items:center;gap:10px;">
             <span class="lb-rank">${i+1}</span>
-            <div class="profile-combo">${escapeHtml(e.name)}${e.name === state.player ? ' <span class="lb-you">(toi)</span>' : ''}</div>
+            <div class="profile-combo">${escapeHtml(e.name)}${CATEGORIES[e.category] ? ` <span class="lb-you">· ${CATEGORIES[e.category].name}</span>` : ''}${e.name === state.player ? ' <span class="lb-you">(toi)</span>' : ''}</div>
           </div>
           <div class="profile-stars has-stars">★ ${e.totalStars || 0}</div>
         </div>
