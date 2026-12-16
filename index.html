@@ -1241,10 +1241,6 @@ async function renderProfile(){
       <button type="button" class="btn ghost" id="purgeBtn">Réinitialiser mes statistiques de mots</button>
       <div id="purgeZone"></div>
     </div>
-
-    <div class="actions">
-      <button class="btn primary" id="playBtn" type="button">Jouer</button>
-    </div>
   `;
 
   document.querySelectorAll('.trash').forEach(btn=>{
@@ -1273,7 +1269,6 @@ async function renderProfile(){
   });
 
   if(window.PlayerUI) PlayerUI.renderOnline(document.getElementById('onlineMount'), onlineHost(state.player.trim()), document.getElementById('backupMount'));
-  document.getElementById('playBtn').addEventListener('click', renderGameSetup);
 }
 
 // ================= RULES SCREEN =================
