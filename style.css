@@ -241,3 +241,7 @@ kbd{font-family:ui-monospace, Menlo, Consolas, monospace; font-size:.85em; paddi
   .star-picker{grid-template-columns:repeat(3,1fr); gap:4px;}
   .prompt-word{font-size:var(--s-h1);}
 }
+
+.lb-name{display:flex; align-items:center; gap:10px;}
+.muted{color:var(--muted);}
+.card h4{margin:10px 0 4px;}
