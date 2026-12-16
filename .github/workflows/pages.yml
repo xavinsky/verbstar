@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0  # historique complet, pour compter les commits de la version
-      - run: mkdir _site && cp -r index.html style.css scoring-verbstar.js scoring-ui.js _site/
+      - run: mkdir _site && cp -r index.html style.css scoring-verbstar.js scoring-ui.js player-ui.js _site/
       # Version affichée dans la barre du haut : 0.001 de plus par commit. Date et identifiant du commit en infobulle.
       - run: |
           v="$(printf '0.%03d' "$(git rev-list --count HEAD)")"
