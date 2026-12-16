@@ -1370,22 +1370,73 @@ function renderRules(){
 }
 
 // ================= LEADERBOARD SCREEN =================
+// Classement des groupes liés au joueur (serveur), puis classement local sous celui-ci.
+function publishedKey(group){ return 'published:' + state.player + ':' + group; }
+function publishedValue(group){ const v = parseInt(lsGet(publishedKey(group)), 10); return isNaN(v) ? null : v; }
+function rememberPublished(group, value){
+  const before = publishedValue(group);
+  if(before === null || value > before) lsSet(publishedKey(group), String(value));
+}
+
+async function groupBoardHtml(group, total, me){
+  let rows;
+  try{
+    rows = await Scoring.leaderboard(state.player, group, 'stars');
+  }catch(e){
+    return `<h3>Groupe « ${escapeHtml(group)} »</h3><div class="hint">Classement indisponible (${e.code === 'network' ? 'pas de réseau' : escapeHtml(e.code || 'erreur')}).</div>`;
+  }
+  const mine = rows.find(r => r.nickname === me.nickname && (r.description || '') === (me.description || ''));
+  if(mine) rememberPublished(group, mine.value);
+  const published = publishedValue(group);
+  const left = Scoring.remaining(state.player, group, 'stars');
+  const canShare = total > 0 && (published === null || total > published);
+  return `
+    <h3>Groupe « ${escapeHtml(group)} »</h3>
+    ${rows.length ? `<div class="profile-list">${rows.map(r => {
+      const isMe = r === mine;
+      return `<div class="profile-row ${isMe ? 'lb-me' : ''}">
+        <div class="profile-row-main" style="display:flex;align-items:center;gap:10px;">
+          <span class="lb-rank">${r.rank}</span>
+          <div class="profile-combo">${escapeHtml(r.nickname)}${r.description ? ` <span class="lb-you">${escapeHtml(r.description)}</span>` : ''}${isMe ? ' <span class="lb-you">(toi)</span>' : ''}</div>
+        </div>
+        <div class="profile-stars has-stars">★ ${r.value}</div>
+      </div>`;
+    }).join('')}</div>` : `<div class="hint">Personne n'a encore partagé de score dans ce groupe.</div>`}
+    ${canShare ? `<button type="button" class="btn-primary" data-share="${escapeHtml(group)}" ${left > 0 ? '' : 'disabled'}>Partager mon nouveau score (${total} ★)</button>
+      <div class="hint" id="shareMsg-${escapeHtml(group)}">${left > 0 ? `Il te reste ${left} envoi${left > 1 ? 's' : ''} aujourd'hui.` : "Limite d'envois atteinte aujourd'hui : reviens demain."}</div>`
+      : (published !== null ? `<div class="hint">Ton score publié (${published} ★) est à jour.</div>` : '')}`;
+}
+
 async function renderLeaderboard(){
   state.screen = 'leaderboard';
   markNav();
-  brandTag.textContent = 'Classement';
+  brandTag.textContent = '';
   footerNote.textContent = '';
 
   app.innerHTML = `<div class="loading">Chargement du classement…</div>`;
+
+  let groupNames = [], me = null, total = 0;
+  try{
+    if(window.Scoring && state.player.trim() && Scoring.state(state.player).exists){
+      await Scoring.ready();
+      me = Scoring.state(state.player);
+      groupNames = me.groups;
+      total = totalStarsOf(await loadRecords(state.player));
+    }
+  }catch(e){ groupNames = []; }
+  const groupsHtml = (await Promise.all(groupNames.map(g => groupBoardHtml(g, total, me)))).join('');
+
   const entries = await loadLeaderboard();
 
   app.innerHTML = `
     <div class="result-hero" style="padding-bottom:8px;">
       <div class="status stop">Classement</div>
-      <div class="big" style="font-size:28px;">★ Étoiles</div>
-      <div class="sub">${entries.length} joueur${entries.length>1?'s':''} classé${entries.length>1?'s':''} sur ce navigateur</div>
     </div>
 
+    ${groupsHtml}
+
+    <h3>Classement local</h3>
+    <div class="hint">${entries.length} joueur${entries.length>1?'s':''} classé${entries.length>1?'s':''} sur ce navigateur</div>
     ${entries.length ? `
     <div class="profile-list">
       ${entries.map((e, i)=>`
@@ -1404,6 +1455,27 @@ async function renderLeaderboard(){
     <button class="btn-ghost" id="backBtn2">Retour</button>
   `;
 
+  document.querySelectorAll('[data-share]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const group = btn.dataset.share;
+      btn.disabled = true;
+      try{
+        const result = await Scoring.submit(state.player, group, 'stars', total);
+        if(result.code === 1){
+          // Pseudo et description déjà pris dans ce groupe : le panneau propose une autre description.
+          openOnlineScores(state.player);
+          return;
+        }
+        rememberPublished(group, total);
+        renderLeaderboard();
+      }catch(e){
+        btn.disabled = false;
+        const msg = document.getElementById('shareMsg-' + group);
+        if(msg) msg.textContent = e.code === 'daily_limit_reached' ? "Limite d'envois atteinte aujourd'hui : reviens demain."
+          : e.code === 'network' ? 'Pas de réseau : réessaie plus tard.' : 'Envoi impossible (' + (e.code || 'erreur') + ').';
+      }
+    });
+  });
   document.getElementById('backBtn2').addEventListener('click', ()=>{
     state.player.trim() ? renderProfile() : renderPlayerSelect();
   });
