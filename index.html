@@ -472,6 +472,7 @@ function configurePlayerUI(){
   if(!window.PlayerUI) return;
   PlayerUI.configure({
     games: ['orthostar', 'verbstar'], primaryClass: 'btn primary', ghostClass: 'btn ghost', inputClass: 'text-input',
+    helpUrl: '../edustar/aide.html',
     onSelect: adoptPlayer,
     onLogout: ()=>{ state.player = ''; state.category = null; state.records = {}; return renderProfile(); },
     onChange: ()=>{ if(state.screen !== 'quiz') renderGameSetup(); },
