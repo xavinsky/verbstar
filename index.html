@@ -464,9 +464,13 @@ function onlineHost(localUser){
 }
 // Adopte le joueur sélectionné dans le bloc « Joueur » (partagé avec EduStar et les autres jeux).
 async function adoptPlayer(name){
+  // Joueur créé dans EduStar ou un autre jeu : il est inscrit ici avec sa catégorie.
+  const category = loadCategory(name) || (window.PlayerUI && PlayerUI.categoryOf(name)) || null;
+  if(category && !loadCategory(name)) saveCategory(name, category);
   state.knownPlayers = await loadKnownPlayers();
+  if(category && !state.knownPlayers.includes(name)){ state.knownPlayers.push(name); await saveKnownPlayers(state.knownPlayers); }
   state.player = name;
-  state.category = loadCategory(name);
+  state.category = category;
   state.records = await loadRecords(name);
 }
 function configurePlayerUI(){
