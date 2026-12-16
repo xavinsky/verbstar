@@ -411,7 +411,8 @@ async function restoreOnline(localUser, data){
   const saved = (data && data.verbstar) || {};
   const records = await loadRecords(localUser);
   // Sans catégorie sauvegardée, rien n'est inventé : le jeu la demandera à la prochaine sélection du joueur.
-  const category = CATEGORIES[saved.category] ? saved.category : null;
+  // Un joueur déjà présent sur cet appareil garde sa catégorie : la restauration fusionne ses scores avec la sauvegarde.
+  const category = loadCategory(localUser) || (CATEGORIES[saved.category] ? saved.category : null);
   const hc = category ? CATEGORIES[category].handicap : 0;
   if(category) saveCategory(localUser, category);
   for(const [entry, n] of Object.entries(saved)){
