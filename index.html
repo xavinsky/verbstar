@@ -454,6 +454,7 @@ function onlineHost(localUser){
   return {
     getLocalUser: () => (localUser && state.knownPlayers.includes(localUser)) ? localUser : '',
     category: () => loadCategory(localUser),
+    onShared: () => { renderLeaderboard(); },
     metrics: [{ id: 'stars:' + currentMonth(), label: "Total d'étoiles de " + monthLabel(currentMonth()), format: v => '★ ' + v, value: async () => totalStarsOf(await loadRecords(localUser)) }],
     compile: compileOnline,
     restore: restoreOnline,
