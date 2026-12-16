@@ -471,6 +471,8 @@ function openOnlineScores(localUser){
 // ---------- init ----------
 async function init(){
   state.knownPlayers = await loadKnownPlayers();
+  // Remet à jour l'entrée de classement de chaque joueur connu (étoiles courantes), lue par EduStar.
+  for(const p of state.knownPlayers){ await updateLeaderboardEntry(p, totalStarsOf(await loadRecords(p))); }
   renderPlayerSelect();
 }
 init();
