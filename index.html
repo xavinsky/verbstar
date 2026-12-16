@@ -407,19 +407,6 @@ async function saveStats(player, stats){
 // ---------- scores en ligne (panneau commun scoring-ui.js, facultatif) ----------
 // Entrées de sauvegarde : une par combinaison gagnée, clé = clé de la combinaison@révision, valeur = étoiles (1 à 5).
 // La métrique en ligne porte le mois (`stars:AAAA-MM`).
-async function compileOnline(){
-  const records = await loadRecords(state.player);
-  const entries = {};
-  for(const [key, r] of Object.entries(records)){
-    const n = starsFor(r);
-    if(n > 0) entries[key + '@' + (r.rev || FIRST_RELEASE_MONTH)] = n;
-  }
-  const category = loadCategory(state.player);
-  if(category) entries.category = category;
-  return { verbstar: entries };
-}
-// Recrée, pour chaque combinaison sauvegardée, un record minimal de même nombre d'étoiles, sans jamais baisser
-// un record local.
 async function restoreOnline(localUser, data){
   const saved = (data && data.verbstar) || {};
   const records = await loadRecords(localUser);
@@ -456,9 +443,7 @@ function onlineHost(localUser){
     category: () => loadCategory(localUser),
     onShared: () => { renderLeaderboard(); },
     metrics: [{ id: 'stars:' + currentMonth(), label: "Total d'étoiles de " + monthLabel(currentMonth()), format: v => '★ ' + v, value: async () => totalStarsOf(await loadRecords(localUser)) }],
-    compile: compileOnline,
-    restore: restoreOnline,
-    onRestored: ()=>{ renderProfile(); },
+    backupUrl: '../edustar/profil.html',
     buttonClass: 'btn primary',
   };
 }
@@ -472,13 +457,20 @@ async function adoptPlayer(name){
   state.player = name;
   state.category = category;
   state.records = await loadRecords(name);
+  // Scores déposés par la restauration d'EduStar : rangés ici, avec les révisions d'exercice de ce jeu.
+  const pendingRaw = lsGet('pending_restore:' + name);
+  if(pendingRaw){
+    try{ localStorage.removeItem(STORAGE_PREFIX + 'pending_restore:' + name); }catch(e){}
+    let pending = null;
+    try{ pending = JSON.parse(pendingRaw); }catch(e){}
+    if(pending) await restoreOnline(name, { verbstar: pending });
+  }
 }
 function configurePlayerUI(){
   if(!window.PlayerUI) return;
   PlayerUI.configure({
     games: ['orthostar', 'verbstar'], primaryClass: 'btn primary', ghostClass: 'btn ghost', inputClass: 'text-input',
     helpUrl: '../edustar/aide.html',
-    restoreHost: ()=> onlineHost(''),
     onSelect: adoptPlayer,
     onLogout: ()=>{ state.player = ''; state.category = null; state.records = {}; return renderProfile(); },
     onChange: ()=>{ if(state.screen !== 'quiz') renderGameSetup(); },
@@ -1244,6 +1236,7 @@ async function renderProfile(){
       `).join('')}
     </div>` : `<p class="muted">Aucune partie terminée pour l'instant. Joue une partie pour remplir ton profil !</p>`}
 
+    <div id="backupMount"></div>
     <div class="reset-block">
       <button type="button" class="btn ghost" id="purgeBtn">Réinitialiser mes statistiques de mots</button>
       <div id="purgeZone"></div>
@@ -1279,7 +1272,7 @@ async function renderProfile(){
     document.getElementById('purgeNo').addEventListener('click', ()=>{ zone.innerHTML = ''; });
   });
 
-  if(window.PlayerUI) PlayerUI.renderOnline(document.getElementById('onlineMount'), onlineHost(state.player.trim()));
+  if(window.PlayerUI) PlayerUI.renderOnline(document.getElementById('onlineMount'), onlineHost(state.player.trim()), document.getElementById('backupMount'));
   document.getElementById('playBtn').addEventListener('click', renderGameSetup);
 }
 
